@@ -12,7 +12,7 @@ use lemonfiber_ports::service::{
     Failure, Profile,
 };
 
-use super::wire::{of_many, Found, Held};
+use super::wire::{household, of_many, Found, Held};
 use super::{unsupported, LazyLibrarian, DONE};
 use reference::Reference;
 
@@ -59,7 +59,23 @@ const FOLLOWS_NO_SERIES: &str = "LazyLibrarian adds a series by the id its own d
 
 const REMOVES_NOTHING: &str = "LazyLibrarian's API deletes no book and no file of one";
 
-/// One of LazyLibrarian's two libraries, answered as the quality profile a request names.
+const EBOOKS_SHOWN: &str = "EBOOK_TAB";
+
+const AUDIOBOOKS_SHOWN: &str = "AUDIO_TAB";
+
+const SWITCHED_ON: [&str; 2] = ["1", "True"];
+
+struct House {
+    books: Vec<Held>,
+    format: &'static str,
+}
+
+impl House {
+    fn holding(&self, id: &str) -> Option<&Held> {
+        self.books.iter().find(|one| one.book_id == id)
+    }
+}
+
 struct Library {
     profile: i64,
     named: &'static str,
@@ -88,13 +104,9 @@ impl LazyLibrarian {
         self.read(FIND, &[("name", term)]).await
     }
 
-    async fn folder(&self, library: &Library) -> Result<String, Failure> {
+    async fn setting(&self, name: &str) -> Result<String, Failure> {
         let said = self
-            .text(
-                SETTING,
-                &[("name", library.setting), ("group", SETTINGS_GROUP)],
-                None,
-            )
+            .text(SETTING, &[("name", name), ("group", SETTINGS_GROUP)], None)
             .await?;
         Ok(said
             .strip_prefix('[')
@@ -103,10 +115,28 @@ impl LazyLibrarian {
             .to_owned())
     }
 
-    async fn book_candidate(&self, reference: &Reference, asked: &str) -> Result<Option<Candidate>, Failure> {
-        let shelf = self.shelf(&[]).await?;
-        if let Some(held) = shelf.iter().find(|one| one.book_id == reference.id) {
-            return Ok(Some(held_book(asked.to_owned(), held)));
+    async fn switched_on(&self, name: &str) -> Result<bool, Failure> {
+        Ok(SWITCHED_ON.contains(&self.setting(name).await?.as_str()))
+    }
+
+    async fn house(&self) -> Result<House, Failure> {
+        Ok(House {
+            books: self.shelf(&[]).await?,
+            format: household(
+                self.switched_on(EBOOKS_SHOWN).await?,
+                self.switched_on(AUDIOBOOKS_SHOWN).await?,
+            ),
+        })
+    }
+
+    async fn book_candidate(
+        &self,
+        reference: &Reference,
+        asked: &str,
+    ) -> Result<Option<Candidate>, Failure> {
+        let house = self.house().await?;
+        if let Some(held) = house.holding(&reference.id) {
+            return Ok(Some(held_book(asked.to_owned(), held, house.format)));
         }
         let term = format!("{} {}", reference.word(0), reference.word(1));
         Ok(self
@@ -114,7 +144,7 @@ impl LazyLibrarian {
             .await?
             .iter()
             .find(|one| one.bookid == reference.id)
-            .map(|one| found_book(asked.to_owned(), one, &shelf)))
+            .map(|one| found_book(asked.to_owned(), one, &house)))
     }
 
     async fn author_candidate(
@@ -126,8 +156,8 @@ impl LazyLibrarian {
         let Some(one) = found.iter().find(|one| by_author(one, reference)) else {
             return Ok(None);
         };
-        let shelf = self.shelf(&[]).await?;
-        Ok(Some(author(asked.to_owned(), one, &shelf)))
+        let house = self.house().await?;
+        Ok(Some(author(asked.to_owned(), one, &house)))
     }
 
     async fn series_candidate(
@@ -143,8 +173,8 @@ impl LazyLibrarian {
         if members.is_empty() {
             return Ok(None);
         }
-        let shelf = self.shelf(&[]).await?;
-        Ok(Some(series(asked.to_owned(), &members, &shelf)))
+        let house = self.house().await?;
+        Ok(Some(series(asked.to_owned(), &members, &house)))
     }
 
     async fn wanted(&self, ask: &BookAsk) -> Result<(), Failure> {
@@ -152,15 +182,15 @@ impl LazyLibrarian {
             .iter()
             .find(|one| one.profile == ask.quality_profile)
             .ok_or_else(|| self.endpoint.refused(NO_SUCH_PROFILE))?;
-        let folder = self.folder(library).await?;
+        let folder = self.setting(library.setting).await?;
         if folder.is_empty() || folder != ask.root_folder {
             return Err(self.endpoint.refused(&format!(
                 "LazyLibrarian files its {} library under its own folder, not the one asked",
                 library.named
             )));
         }
-        let reference =
-            Reference::read(&ask.reference, words(BookUnit::Book)).ok_or_else(|| self.not_in_the_catalogue())?;
+        let reference = Reference::read(&ask.reference, words(BookUnit::Book))
+            .ok_or_else(|| self.not_in_the_catalogue())?;
         let held = self
             .shelf(&[])
             .await?
@@ -207,14 +237,16 @@ impl BookCurating for LazyLibrarian {
         if unit == BookUnit::Series && names_no_series(&found) {
             return Err(unsupported(NO_SERIES));
         }
-        let shelf = self.shelf(&[]).await?;
+        let house = self.house().await?;
         let every: Vec<Candidate> = match unit {
             BookUnit::Book => found
                 .iter()
                 .map(|one| {
-                    let reference =
-                        Reference::composed(&one.bookid, &[&one.bookname, one.by().unwrap_or_default()]);
-                    found_book(reference, one, &shelf)
+                    let reference = Reference::composed(
+                        &one.bookid,
+                        &[&one.bookname, one.by().unwrap_or_default()],
+                    );
+                    found_book(reference, one, &house)
                 })
                 .collect(),
             BookUnit::Author => authors(&found)
@@ -223,7 +255,7 @@ impl BookCurating for LazyLibrarian {
                     author(
                         Reference::composed(author_id(one), &[one.by().unwrap_or_default()]),
                         one,
-                        &shelf,
+                        &house,
                     )
                 })
                 .collect(),
@@ -233,7 +265,7 @@ impl BookCurating for LazyLibrarian {
                     series(
                         Reference::composed(NAMED_ALONE, &[name]),
                         &members(&found, name),
-                        &shelf,
+                        &house,
                     )
                 })
                 .collect(),
@@ -274,7 +306,7 @@ impl BookCurating for LazyLibrarian {
             ..AskedWith::default()
         };
         for library in &LIBRARIES {
-            let folder = self.folder(library).await?;
+            let folder = self.setting(library.setting).await?;
             if folder.is_empty() {
                 continue;
             }
@@ -362,32 +394,35 @@ fn paged(every: Vec<Candidate>, from: usize) -> Candidates {
     }
 }
 
-fn held_book(reference: String, held: &Held) -> Candidate {
+fn held_book(reference: String, held: &Held, household: &'static str) -> Candidate {
     Candidate {
         reference,
         name: held.book_name.clone(),
         by: held.by().map(str::to_owned),
         year: held.year(),
         cover: None,
-        format: None,
+        format: Some(held.format(household).to_owned()),
         state: held.state(),
     }
 }
 
-fn found_book(reference: String, found: &Found, shelf: &[Held]) -> Candidate {
-    let held = shelf.iter().find(|one| one.book_id == found.bookid);
+fn found_book(reference: String, found: &Found, house: &House) -> Candidate {
+    let held = house.holding(&found.bookid);
     Candidate {
         reference,
         name: found.bookname.clone(),
         by: found.by().map(str::to_owned),
         year: found.year(),
         cover: found.cover(),
-        format: None,
+        format: Some(
+            held.map_or(house.format, |one| one.format(house.format))
+                .to_owned(),
+        ),
         state: held.map_or(CandidateState::MayAsk, Held::state),
     }
 }
 
-fn author(reference: String, found: &Found, shelf: &[Held]) -> Candidate {
+fn author(reference: String, found: &Found, house: &House) -> Candidate {
     let name = found.by().unwrap_or_default();
     Candidate {
         reference,
@@ -395,12 +430,12 @@ fn author(reference: String, found: &Found, shelf: &[Held]) -> Candidate {
         by: None,
         year: None,
         cover: None,
-        format: None,
-        state: of_many(shelf.iter().filter(|one| one.by() == Some(name))),
+        format: Some(house.format.to_owned()),
+        state: of_many(house.books.iter().filter(|one| one.by() == Some(name))),
     }
 }
 
-fn series(reference: String, members: &[&Found], shelf: &[Held]) -> Candidate {
+fn series(reference: String, members: &[&Found], house: &House) -> Candidate {
     let first = members.first();
     Candidate {
         reference,
@@ -411,9 +446,10 @@ fn series(reference: String, members: &[&Found], shelf: &[Held]) -> Candidate {
         by: first.and_then(|one| one.by()).map(str::to_owned),
         year: None,
         cover: None,
-        format: None,
+        format: Some(house.format.to_owned()),
         state: of_many(
-            shelf
+            house
+                .books
                 .iter()
                 .filter(|one| members.iter().any(|member| member.bookid == one.book_id)),
         ),

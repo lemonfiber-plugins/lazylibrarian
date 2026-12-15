@@ -8,7 +8,9 @@ use lemonfiber_ports::service::{
 };
 use lemonfiber_ports::Client as _;
 
-use super::super::testing::{answering, lazylibrarian_in, said, sent, unsupported_for, KEY, VERSION};
+use super::super::testing::{
+    answering, lazylibrarian_in, said, sent, unsupported_for, KEY, VERSION,
+};
 use super::{
     BOOKS_ALONE, NOT_RECOUNTED, NO_CLIENTS, NO_FOLDERS, NO_FORMATS, NO_HARDLINKS, NO_MUSIC,
     NO_NUMBERS, NO_PROFILES, NO_QUEUE, NO_RECORDS, NO_RELEASES, NO_UPGRADES,
@@ -79,7 +81,10 @@ async fn it_is_lazylibrarian_at_the_version_it_names() {
             version: "a0144759".to_owned(),
         })
     );
-    assert_eq!(sent(&http), [format!("/api?cmd=getCurrentVersion&apikey={KEY}")]);
+    assert_eq!(
+        sent(&http),
+        [format!("/api?cmd=getCurrentVersion&apikey={KEY}")]
+    );
 }
 
 #[tokio::test]
@@ -88,7 +93,9 @@ async fn it_wants_something_while_a_book_or_an_audiobook_is_wanted() {
     assert_eq!(ebook.wanting().await.ok(), Some(true));
     assert_eq!(
         sent(&http),
-        [format!("/api?cmd=getAllBooks&status=Wanted&limit=1&apikey={KEY}")]
+        [format!(
+            "/api?cmd=getAllBooks&status=Wanted&limit=1&apikey={KEY}"
+        )]
     );
     let (audio, http) = answering(vec![
         ("&status=Wanted", said(NONE_WANTED)),
@@ -97,7 +104,9 @@ async fn it_wants_something_while_a_book_or_an_audiobook_is_wanted() {
     assert_eq!(audio.wanting().await.ok(), Some(true));
     assert_eq!(
         sent(&http).last(),
-        Some(&format!("/api?cmd=getAllBooks&audiostatus=Wanted&limit=1&apikey={KEY}"))
+        Some(&format!(
+            "/api?cmd=getAllBooks&audiostatus=Wanted&limit=1&apikey={KEY}"
+        ))
     );
     let (neither, _) = answering(vec![("cmd=getAllBooks", said(NONE_WANTED))]);
     assert_eq!(neither.wanting().await.ok(), Some(false));
@@ -155,67 +164,222 @@ async fn it_counts_the_search_providers_switched_on() {
         ),
     )]);
     assert_eq!(lazylibrarian.indexer_count().await.ok(), Some(2));
-    assert_eq!(sent(&http), [format!("/api?cmd=listProviders&apikey={KEY}")]);
+    assert_eq!(
+        sent(&http),
+        [format!("/api?cmd=listProviders&apikey={KEY}")]
+    );
 }
 
-#[tokio::test]
-async fn what_its_api_has_no_equivalent_for_is_unsupported_and_nothing_is_asked() {
-    let http = Fake::silent();
-    let lazylibrarian = lazylibrarian_in(&http);
-    let books = TitleKind::Books;
-    let said = [
-        (unsupported_for(lazylibrarian.register_download_client(&client()).await), NO_CLIENTS),
-        (unsupported_for(lazylibrarian.update_download_client("1", &client()).await), NO_CLIENTS),
-        (unsupported_for(lazylibrarian.set_client_field("1", "host", None).await), NO_CLIENTS),
-        (unsupported_for(lazylibrarian.forget_download_client("1").await), NO_CLIENTS),
-        (unsupported_for(lazylibrarian.test_download_clients().await), NO_CLIENTS),
-        (unsupported_for(lazylibrarian.download_clients().await), NO_CLIENTS),
-        (
-            unsupported_for(
-                lazylibrarian
-                    .register_root_folder(&RootFolder {
-                        path: "/data/media/books".to_owned(),
-                        media_type: "books".to_owned(),
-                    })
-                    .await,
-            ),
-            NO_FOLDERS,
-        ),
-        (unsupported_for(lazylibrarian.root_folders().await), NO_FOLDERS),
-        (unsupported_for(lazylibrarian.quality_profiles().await), NO_PROFILES),
-        (unsupported_for(lazylibrarian.lookup(Kind::Tv, "Dune").await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.add_plan(Kind::Tv).await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.add(Kind::Tv, &entry(), &plan()).await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.search_upgrades(books).await), NO_UPGRADES),
-        (unsupported_for(lazylibrarian.cutoff_unmet(books).await), NO_UPGRADES),
-        (unsupported_for(lazylibrarian.custom_formats().await), NO_FORMATS),
-        (unsupported_for(lazylibrarian.remove_custom_format(1).await), NO_FORMATS),
-        (unsupported_for(lazylibrarian.matched("Dune.epub").await), NO_FORMATS),
-        (unsupported_for(lazylibrarian.hardlinks().await), NO_HARDLINKS),
-        (unsupported_for(lazylibrarian.set_hardlinks(true).await), NO_HARDLINKS),
-        (unsupported_for(lazylibrarian.records(Record::Author).await), NO_RECORDS),
-        (unsupported_for(lazylibrarian.carry(Record::Author, &carried()).await), NO_RECORDS),
-        (unsupported_for(lazylibrarian.queue().await), NO_QUEUE),
-        (unsupported_for(lazylibrarian.probe_releases(books).await), NO_RELEASES),
-        (unsupported_for(lazylibrarian.apply_music_format(Format::Lossless).await), NO_MUSIC),
-        (unsupported_for(lazylibrarian.library(books).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.find_items(books, "Dune").await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.item_history(books, 1).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.item_queue(books, 1).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.item_parts(books, 1, None).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.stuck_items(books).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.catalogued(Kind::Tv, 1).await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.held_title(Kind::Tv, 1).await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.request(Kind::Tv, &asked_for()).await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.search(books, 1).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.remove(Kind::Tv, 1).await), BOOKS_ALONE),
-        (unsupported_for(lazylibrarian.downloading(books).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.unqueue(books, 1, true).await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.grab(books, 1, "Dune.epub").await), NO_NUMBERS),
-        (unsupported_for(lazylibrarian.events(None, None, None, None).await), NOT_RECOUNTED),
-    ];
+fn nothing_asked(said: Vec<(Option<String>, &str)>, http: &Fake) {
     for (detail, expected) in said {
         assert_eq!(detail.as_deref(), Some(expected));
     }
     assert!(http.requests().is_empty());
+}
+
+#[tokio::test]
+async fn its_download_clients_folders_and_profiles_are_unsupported() {
+    let http = Fake::silent();
+    let lazylibrarian = lazylibrarian_in(&http);
+    nothing_asked(
+        vec![
+            (
+                unsupported_for(lazylibrarian.register_download_client(&client()).await),
+                NO_CLIENTS,
+            ),
+            (
+                unsupported_for(lazylibrarian.update_download_client("1", &client()).await),
+                NO_CLIENTS,
+            ),
+            (
+                unsupported_for(lazylibrarian.set_client_field("1", "host", None).await),
+                NO_CLIENTS,
+            ),
+            (
+                unsupported_for(lazylibrarian.forget_download_client("1").await),
+                NO_CLIENTS,
+            ),
+            (
+                unsupported_for(lazylibrarian.test_download_clients().await),
+                NO_CLIENTS,
+            ),
+            (
+                unsupported_for(lazylibrarian.download_clients().await),
+                NO_CLIENTS,
+            ),
+            (
+                unsupported_for(
+                    lazylibrarian
+                        .register_root_folder(&RootFolder {
+                            path: "/data/media/books".to_owned(),
+                            media_type: "books".to_owned(),
+                        })
+                        .await,
+                ),
+                NO_FOLDERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.root_folders().await),
+                NO_FOLDERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.quality_profiles().await),
+                NO_PROFILES,
+            ),
+        ],
+        &http,
+    );
+}
+
+#[tokio::test]
+async fn its_catalogue_of_series_and_films_and_its_upgrades_and_formats_are_unsupported() {
+    let http = Fake::silent();
+    let lazylibrarian = lazylibrarian_in(&http);
+    let books = TitleKind::Books;
+    nothing_asked(
+        vec![
+            (
+                unsupported_for(lazylibrarian.lookup(Kind::Tv, "Dune").await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.add_plan(Kind::Tv).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.add(Kind::Tv, &entry(), &plan()).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.search_upgrades(books).await),
+                NO_UPGRADES,
+            ),
+            (
+                unsupported_for(lazylibrarian.cutoff_unmet(books).await),
+                NO_UPGRADES,
+            ),
+            (
+                unsupported_for(lazylibrarian.custom_formats().await),
+                NO_FORMATS,
+            ),
+            (
+                unsupported_for(lazylibrarian.remove_custom_format(1).await),
+                NO_FORMATS,
+            ),
+            (
+                unsupported_for(lazylibrarian.matched("Dune.epub").await),
+                NO_FORMATS,
+            ),
+        ],
+        &http,
+    );
+}
+
+#[tokio::test]
+async fn hard_links_records_its_queue_releases_and_music_are_unsupported() {
+    let http = Fake::silent();
+    let lazylibrarian = lazylibrarian_in(&http);
+    let books = TitleKind::Books;
+    nothing_asked(
+        vec![
+            (
+                unsupported_for(lazylibrarian.hardlinks().await),
+                NO_HARDLINKS,
+            ),
+            (
+                unsupported_for(lazylibrarian.set_hardlinks(true).await),
+                NO_HARDLINKS,
+            ),
+            (
+                unsupported_for(lazylibrarian.records(Record::Author).await),
+                NO_RECORDS,
+            ),
+            (
+                unsupported_for(lazylibrarian.carry(Record::Author, &carried()).await),
+                NO_RECORDS,
+            ),
+            (unsupported_for(lazylibrarian.queue().await), NO_QUEUE),
+            (
+                unsupported_for(lazylibrarian.probe_releases(books).await),
+                NO_RELEASES,
+            ),
+            (
+                unsupported_for(lazylibrarian.apply_music_format(Format::Lossless).await),
+                NO_MUSIC,
+            ),
+        ],
+        &http,
+    );
+}
+
+#[tokio::test]
+async fn every_operation_on_a_numbered_title_and_its_events_are_unsupported() {
+    let http = Fake::silent();
+    let lazylibrarian = lazylibrarian_in(&http);
+    let books = TitleKind::Books;
+    nothing_asked(
+        vec![
+            (
+                unsupported_for(lazylibrarian.library(books).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.find_items(books, "Dune").await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.item_history(books, 1).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.item_queue(books, 1).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.item_parts(books, 1, None).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.stuck_items(books).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.catalogued(Kind::Tv, 1).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.held_title(Kind::Tv, 1).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.request(Kind::Tv, &asked_for()).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.search(books, 1).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.remove(Kind::Tv, 1).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(lazylibrarian.downloading(books).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.unqueue(books, 1, true).await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.grab(books, 1, "Dune.epub").await),
+                NO_NUMBERS,
+            ),
+            (
+                unsupported_for(lazylibrarian.events(None, None, None, None).await),
+                NOT_RECOUNTED,
+            ),
+        ],
+        &http,
+    );
 }

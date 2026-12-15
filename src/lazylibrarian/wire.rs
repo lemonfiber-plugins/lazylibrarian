@@ -13,7 +13,12 @@ const ASKED: [&str; 3] = ["Wanted", "Snatched", "Seeding"];
 
 const YEAR_DIGITS: usize = 4;
 
-/// One book LazyLibrarian's metadata source found for words: `findBook`'s answer.
+const EBOOK: &str = "ebook";
+
+const AUDIOBOOK: &str = "audiobook";
+
+const BOTH: &str = "both";
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(super) struct Found {
     #[serde(default)]
@@ -32,7 +37,6 @@ pub(super) struct Found {
     pub(super) series: Option<Value>,
 }
 
-/// One book LazyLibrarian's database holds: `getAllBooks`' answer.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub(super) struct Held {
@@ -116,6 +120,15 @@ impl Held {
         }
     }
 
+    pub(super) fn format(&self, household: &'static str) -> &'static str {
+        match self.statuses().map(kept) {
+            [true, true] => BOTH,
+            [true, false] => EBOOK,
+            [false, true] => AUDIOBOOK,
+            [false, false] => household,
+        }
+    }
+
     pub(super) fn files(&self) -> u32 {
         let held = [&self.book_library, &self.audio_library]
             .into_iter()
@@ -125,7 +138,6 @@ impl Held {
     }
 }
 
-/// Where books of many stand together: all here, some here, asked for, or none of these.
 pub(super) fn of_many<'a>(books: impl Iterator<Item = &'a Held>) -> CandidateState {
     let books: Vec<&Held> = books.collect();
     let here = books.iter().filter(|one| one.here()).count();
@@ -138,6 +150,18 @@ pub(super) fn of_many<'a>(books: impl Iterator<Item = &'a Held>) -> CandidateSta
     } else {
         CandidateState::MayAsk
     }
+}
+
+pub(super) const fn household(ebooks: bool, audiobooks: bool) -> &'static str {
+    match (ebooks, audiobooks) {
+        (true, true) => BOTH,
+        (false, true) => AUDIOBOOK,
+        _ => EBOOK,
+    }
+}
+
+fn kept(status: &str) -> bool {
+    HERE.contains(&status) || ASKED.contains(&status)
 }
 
 fn year_in(text: &str) -> Option<u16> {

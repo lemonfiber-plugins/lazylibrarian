@@ -22,9 +22,8 @@ const API: &str = "/api";
 
 const VERSION: &str = "getCurrentVersion";
 
-const REFUSED_KEY: u16 = 401;
+const KEY_REFUSED: [u16; 2] = [401, 503];
 
-/// LazyLibrarian's answer to a command it carried out without saying more.
 const DONE: &str = "OK";
 
 /// A client for one LazyLibrarian, presenting the key `held` supplies on every call.
@@ -78,8 +77,9 @@ impl LazyLibrarian {
 
     fn asked(&self, command: &str, fields: &[(&str, &str)]) -> Result<Request, Failure> {
         let key = self.held.key().map_err(|why| {
-            self.endpoint
-                .refused(&format!("this adapter holds no key for LazyLibrarian: {why}"))
+            self.endpoint.refused(&format!(
+                "this adapter holds no key for LazyLibrarian: {why}"
+            ))
         })?;
         let mut query = vec![("cmd", command)];
         query.extend_from_slice(fields);
@@ -118,7 +118,7 @@ impl LazyLibrarian {
                 code: 0,
                 message: String::new(),
             });
-            return Err(if said.code == REFUSED_KEY {
+            return Err(if KEY_REFUSED.contains(&said.code) {
                 self.endpoint.unauthorised()
             } else {
                 self.endpoint.refused(&format!(
@@ -164,7 +164,6 @@ impl LazyLibrarian {
     }
 }
 
-/// What LazyLibrarian cannot do, answered as an operation it does not offer.
 fn unsupported(detail: &str) -> Failure {
     Failure::Unsupported {
         service: SERVICE.to_owned(),

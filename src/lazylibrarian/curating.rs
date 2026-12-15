@@ -9,8 +9,8 @@ use lemonfiber_ports::service::{
     CustomFormats, CutoffUnmet, DownloadClient, Downloading, Failure, FoundItem, Fulfilling,
     Grabbed, Heard, Identity, Importing, ItemPart, Maintenance, Matched, MusicQuality, Pipeline,
     QualityProfile, QualityReleases, Queue, QueueItem, Queues, Record, Recounting,
-    RegisteredClient, RegisteredFolder, ReleaseProbe, RootFolder, Scored, StuckItem,
-    TitleRequest, TraceEvent,
+    RegisteredClient, RegisteredFolder, ReleaseProbe, RootFolder, Scored, StuckItem, TitleRequest,
+    TraceEvent,
 };
 use lemonfiber_ports::Client;
 use serde_json::Value;
@@ -68,7 +68,10 @@ impl LazyLibrarian {
     }
 
     async fn wants(&self, field: &str) -> Result<bool, Failure> {
-        Ok(!self.shelf(&[(field, WANTED), ("limit", ONE)]).await?.is_empty())
+        Ok(!self
+            .shelf(&[(field, WANTED), ("limit", ONE)])
+            .await?
+            .is_empty())
     }
 }
 
@@ -325,7 +328,12 @@ impl Fulfilling for LazyLibrarian {
         Err(unsupported(NO_NUMBERS))
     }
 
-    async fn unqueue(&self, _kind: TitleKind, _id: i64, _blocklist: bool) -> Result<String, Failure> {
+    async fn unqueue(
+        &self,
+        _kind: TitleKind,
+        _id: i64,
+        _blocklist: bool,
+    ) -> Result<String, Failure> {
         Err(unsupported(NO_NUMBERS))
     }
 

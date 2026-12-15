@@ -15,7 +15,8 @@ pub const KEY: &str = "0123456789abcdef0123456789abcdef";
 pub const KEY_REFUSED: &str =
     r#"{"Success": false, "Data": "", "Error": {"Code": 401, "Message": "Incorrect API key"}}"#;
 
-pub const VERSION: &str = r#"{"Success": true, "Data": "a0144759", "Error": {"Code": 200, "Message": "OK"}}"#;
+pub const VERSION: &str =
+    r#"{"Success": true, "Data": "a0144759", "Error": {"Code": 200, "Message": "OK"}}"#;
 
 /// A LazyLibrarian at [`BASE`] asked over `http` with [`KEY`].
 pub fn lazylibrarian_in(http: &Arc<Fake>) -> LazyLibrarian {

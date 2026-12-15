@@ -20,6 +20,8 @@ const BOOKS: &str = "/data/media/books";
 
 const AUDIOBOOKS: &str = "/data/media/audiobooks";
 
+const BOTH: &str = "both";
+
 fn found() -> String {
     json!([
         {"bookid": "OL1W", "bookname": "Dune", "authorid": "OL79A",
@@ -54,10 +56,12 @@ fn shelf() -> String {
     .to_string()
 }
 
-fn lazylibrarian(finding: String) -> (super::LazyLibrarian, std::sync::Arc<Fake>) {
+fn lazylibrarian(finding: &str) -> (super::LazyLibrarian, std::sync::Arc<Fake>) {
     answering(vec![
-        ("cmd=findBook", said(&finding)),
+        ("cmd=findBook", said(finding)),
         ("cmd=getAllBooks", said(&shelf())),
+        ("name=EBOOK_TAB", said("[1]")),
+        ("name=AUDIO_TAB", said("[1]")),
         ("name=EBOOK_DIR", said(&format!("[{BOOKS}]"))),
         ("name=AUDIO_DIR", said(&format!("[{AUDIOBOOKS}]"))),
         ("cmd=addBook", said("true")),
@@ -77,7 +81,7 @@ fn candidate(reference: String, name: &str, by: Option<&str>, state: CandidateSt
         by: by.map(str::to_owned),
         year: None,
         cover: None,
-        format: None,
+        format: Some(BOTH.to_owned()),
         state,
     }
 }
@@ -94,11 +98,15 @@ fn ask(unit: BookUnit, reference: String, profile: i64, folder: &str, search: bo
 
 #[tokio::test]
 async fn books_are_found_by_words_with_where_each_stands() {
-    let (lazylibrarian, http) = lazylibrarian(found());
-    let page = lazylibrarian.lookup(BookUnit::Book, "dune herbert", None).await.ok();
+    let (lazylibrarian, http) = lazylibrarian(&found());
+    let page = lazylibrarian
+        .lookup(BookUnit::Book, "dune herbert", None)
+        .await
+        .ok();
     let dune = Candidate {
         year: Some(1965),
         cover: Some(COVER.to_owned()),
+        format: Some("ebook".to_owned()),
         ..candidate(
             book("OL1W", "Dune", "Frank Herbert"),
             "Dune",
@@ -133,7 +141,12 @@ async fn books_are_found_by_words_with_where_each_stands() {
                     Some("Anon Writer"),
                     CandidateState::MayAsk
                 ),
-                candidate(book("OL5W", "Untitled", ""), "Untitled", None, CandidateState::MayAsk),
+                candidate(
+                    book("OL5W", "Untitled", ""),
+                    "Untitled",
+                    None,
+                    CandidateState::MayAsk
+                ),
             ],
             None
         ))
@@ -143,6 +156,8 @@ async fn books_are_found_by_words_with_where_each_stands() {
         [
             format!("/api?cmd=findBook&name=dune+herbert&apikey={KEY}"),
             format!("/api?cmd=getAllBooks&apikey={KEY}"),
+            format!("/api?cmd=readCFG&name=EBOOK_TAB&group=General&apikey={KEY}"),
+            format!("/api?cmd=readCFG&name=AUDIO_TAB&group=General&apikey={KEY}"),
         ]
     );
 }
@@ -152,8 +167,11 @@ async fn a_lookup_is_answered_a_page_at_a_time() {
     let many: Vec<serde_json::Value> = (0..PAGE + 5)
         .map(|at| json!({"bookid": format!("OL{at}W"), "bookname": format!("Book {at}")}))
         .collect();
-    let (lazylibrarian, http) = lazylibrarian(json!(many).to_string());
-    let first = lazylibrarian.lookup(BookUnit::Book, "book", None).await.ok();
+    let (lazylibrarian, http) = lazylibrarian(&json!(many).to_string());
+    let first = lazylibrarian
+        .lookup(BookUnit::Book, "book", None)
+        .await
+        .ok();
     assert_eq!(
         first.map(|page| (page.found.len(), page.next)),
         Some((PAGE, Some(PAGE.to_string())))
@@ -168,7 +186,12 @@ async fn a_lookup_is_answered_a_page_at_a_time() {
     );
     let asked = http.requests().len();
     assert_eq!(
-        refusal(lazylibrarian.lookup(BookUnit::Book, "book", Some("ten")).await).as_deref(),
+        refusal(
+            lazylibrarian
+                .lookup(BookUnit::Book, "book", Some("ten"))
+                .await
+        )
+        .as_deref(),
         Some(NO_SUCH_PAGE)
     );
     assert_eq!(http.requests().len(), asked);
@@ -176,8 +199,11 @@ async fn a_lookup_is_answered_a_page_at_a_time() {
 
 #[tokio::test]
 async fn authors_are_derived_from_the_books_found_one_to_an_id_or_else_to_a_name() {
-    let (lazylibrarian, _) = lazylibrarian(found());
-    let page = lazylibrarian.lookup(BookUnit::Author, "dune", None).await.ok();
+    let (lazylibrarian, _) = lazylibrarian(&found());
+    let page = lazylibrarian
+        .lookup(BookUnit::Author, "dune", None)
+        .await
+        .ok();
     assert_eq!(
         page.map(|page| page.found),
         Some(vec![
@@ -199,12 +225,12 @@ async fn authors_are_derived_from_the_books_found_one_to_an_id_or_else_to_a_name
 
 #[tokio::test]
 async fn series_are_derived_only_where_the_books_found_name_them() {
-    let (unnamed, _) = lazylibrarian(found());
+    let (unnamed, _) = lazylibrarian(&found());
     assert_eq!(
         unsupported_for(unnamed.lookup(BookUnit::Series, "dune", None).await).as_deref(),
         Some(NO_SERIES)
     );
-    let (nothing, _) = lazylibrarian("[]".to_owned());
+    let (nothing, _) = lazylibrarian("[]");
     assert_eq!(
         nothing
             .lookup(BookUnit::Series, "dune", None)
@@ -213,7 +239,7 @@ async fn series_are_derived_only_where_the_books_found_name_them() {
             .map(|page| page.found),
         Some(Vec::new())
     );
-    let (named, _) = lazylibrarian(in_series());
+    let (named, _) = lazylibrarian(&in_series());
     let page = named.lookup(BookUnit::Series, "dune", None).await.ok();
     assert_eq!(
         page.map(|page| page.found),
@@ -228,7 +254,7 @@ async fn series_are_derived_only_where_the_books_found_name_them() {
 
 #[tokio::test]
 async fn a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup() {
-    let (lazylibrarian, http) = lazylibrarian(found());
+    let (lazylibrarian, http) = lazylibrarian(&found());
     let held = lazylibrarian
         .candidate(BookUnit::Book, &book("OL1W", "Dune", "Frank Herbert"))
         .await
@@ -238,13 +264,14 @@ async fn a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup(
         held.map(|one| (one.year, one.state)),
         Some((Some(1965), CandidateState::Here))
     );
-    assert_eq!(sent(&http), [format!("/api?cmd=getAllBooks&apikey={KEY}")]);
+    assert!(!http.asked_for("findBook"));
     let reference = book("OL2W", "Children of Dune", "Frank Herbert");
-    let found = lazylibrarian.candidate(BookUnit::Book, &reference).await.ok().flatten();
-    assert_eq!(
-        found.map(|one| one.reference),
-        Some(reference)
-    );
+    let found = lazylibrarian
+        .candidate(BookUnit::Book, &reference)
+        .await
+        .ok()
+        .flatten();
+    assert_eq!(found.map(|one| one.reference), Some(reference));
     assert_eq!(
         sent(&http).last(),
         Some(&format!(
@@ -261,7 +288,7 @@ async fn a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup(
 
 #[tokio::test]
 async fn an_author_is_found_again_by_its_id_or_else_by_its_name() {
-    let (lazylibrarian, _) = lazylibrarian(found());
+    let (lazylibrarian, _) = lazylibrarian(&found());
     for (id, name) in [("OL79A", "Frank Herbert"), ("-", "Anon Writer")] {
         let one = lazylibrarian
             .candidate(BookUnit::Author, &Reference::composed(id, &[name]))
@@ -284,13 +311,17 @@ async fn an_author_is_found_again_by_its_id_or_else_by_its_name() {
 #[tokio::test]
 async fn a_series_is_found_again_by_its_name_where_the_books_found_name_series() {
     let reference = Reference::composed("-", &["Dune"]);
-    let (unnamed, _) = lazylibrarian(found());
+    let (unnamed, _) = lazylibrarian(&found());
     assert_eq!(
         unsupported_for(unnamed.candidate(BookUnit::Series, &reference).await).as_deref(),
         Some(NO_SERIES)
     );
-    let (named, _) = lazylibrarian(in_series());
-    let one = named.candidate(BookUnit::Series, &reference).await.ok().flatten();
+    let (named, _) = lazylibrarian(&in_series());
+    let one = named
+        .candidate(BookUnit::Series, &reference)
+        .await
+        .ok()
+        .flatten();
     assert_eq!(one.map(|one| one.state), Some(CandidateState::Asked));
     assert_eq!(
         named
@@ -303,7 +334,7 @@ async fn a_series_is_found_again_by_its_name_where_the_books_found_name_series()
 
 #[tokio::test]
 async fn a_book_is_added_queued_in_the_library_its_profile_names_and_searched_for() {
-    let (lazylibrarian, http) = lazylibrarian(found());
+    let (lazylibrarian, http) = lazylibrarian(&found());
     let reference = book("OL2W", "Children of Dune", "Frank Herbert");
     let asked = lazylibrarian
         .request(&ask(BookUnit::Book, reference.clone(), 2, AUDIOBOOKS, true))
@@ -313,7 +344,7 @@ async fn a_book_is_added_queued_in_the_library_its_profile_names_and_searched_fo
     let commands: Vec<String> = sent(&http)
         .into_iter()
         .filter(|one| {
-            ["addBook", "queueBook", "searchBook", "readCFG"]
+            ["addBook", "queueBook", "searchBook", "_DIR"]
                 .iter()
                 .any(|command| one.contains(command))
         })
@@ -327,7 +358,10 @@ async fn a_book_is_added_queued_in_the_library_its_profile_names_and_searched_fo
             format!("/api?cmd=searchBook&id=OL2W&type=AudioBook&apikey={KEY}"),
         ]
     );
-    let adding = http.requests().into_iter().find(|one| one.url.contains("addBook"));
+    let adding = http
+        .requests()
+        .into_iter()
+        .find(|one| one.url.contains("addBook"));
     assert_eq!(
         adding.and_then(|one| one.deadline),
         Some(Duration::from_secs(40))
@@ -336,7 +370,7 @@ async fn a_book_is_added_queued_in_the_library_its_profile_names_and_searched_fo
 
 #[tokio::test]
 async fn a_book_it_holds_is_queued_without_being_added_and_searched_for_only_when_asked() {
-    let (lazylibrarian, http) = lazylibrarian(found());
+    let (lazylibrarian, http) = lazylibrarian(&found());
     let reference = book("OL1W", "Dune", "Frank Herbert");
     let asked = lazylibrarian
         .request(&ask(BookUnit::Book, reference, 1, BOOKS, false))
@@ -352,9 +386,14 @@ async fn a_search_with_nowhere_to_search_leaves_the_book_wanted() {
     let (lazylibrarian, _) = answering(vec![
         ("cmd=findBook", said(&found())),
         ("cmd=getAllBooks", said(&shelf())),
+        ("name=EBOOK_TAB", said("[1]")),
+        ("name=AUDIO_TAB", said("[1]")),
         ("name=EBOOK_DIR", said(&format!("[{BOOKS}]"))),
         ("cmd=queueBook", said("OK")),
-        ("cmd=searchBook", said("No search methods set, check config")),
+        (
+            "cmd=searchBook",
+            said("No search methods set, check config"),
+        ),
     ]);
     let reference = book("OL1W", "Dune", "Frank Herbert");
     assert!(lazylibrarian
@@ -367,8 +406,16 @@ async fn a_search_with_nowhere_to_search_leaves_the_book_wanted() {
 async fn a_request_lazylibrarian_does_not_carry_out_is_refused() {
     let reference = book("OL2W", "Children of Dune", "Frank Herbert");
     let cases: [(&str, Answer, String); 4] = [
-        ("cmd=addBook", said("false"), NOT_IN_THE_CATALOGUE.to_owned()),
-        ("cmd=queueBook", said("Invalid id: OL2W"), "Invalid id: OL2W".to_owned()),
+        (
+            "cmd=addBook",
+            said("false"),
+            NOT_IN_THE_CATALOGUE.to_owned(),
+        ),
+        (
+            "cmd=queueBook",
+            said("Invalid id: OL2W"),
+            "Invalid id: OL2W".to_owned(),
+        ),
         ("cmd=searchBook", said("Unknown"), "Unknown".to_owned()),
         ("cmd=findBook", said("[]"), NOT_IN_THE_CATALOGUE.to_owned()),
     ];
@@ -377,6 +424,8 @@ async fn a_request_lazylibrarian_does_not_carry_out_is_refused() {
             (command, answer),
             ("cmd=findBook", said(&found())),
             ("cmd=getAllBooks", said(&shelf())),
+            ("name=EBOOK_TAB", said("[1]")),
+            ("name=AUDIO_TAB", said("[1]")),
             ("name=EBOOK_DIR", said(&format!("[{BOOKS}]"))),
             ("cmd=addBook", said("true")),
             ("cmd=queueBook", said("OK")),
@@ -403,7 +452,10 @@ async fn a_profile_folder_or_reference_it_does_not_hold_is_refused() {
     ]);
     let reference = book("OL2W", "Children of Dune", "Frank Herbert");
     let refused = [
-        (ask(BookUnit::Book, reference.clone(), 3, BOOKS, true), NO_SUCH_PROFILE.to_owned()),
+        (
+            ask(BookUnit::Book, reference.clone(), 3, BOOKS, true),
+            NO_SUCH_PROFILE.to_owned(),
+        ),
         (
             ask(BookUnit::Book, reference.clone(), 1, AUDIOBOOKS, true),
             "LazyLibrarian files its eBook library under its own folder, not the one asked"
@@ -447,7 +499,7 @@ async fn an_author_or_a_series_is_not_followed_and_nothing_is_removed() {
 
 #[tokio::test]
 async fn its_libraries_with_a_folder_are_the_profiles_and_root_folders_a_book_is_asked_in() {
-    let (both, http) = lazylibrarian(found());
+    let (both, http) = lazylibrarian(&found());
     assert_eq!(
         both.profiles().await.ok(),
         Some(AskedWith {
@@ -478,12 +530,33 @@ async fn its_libraries_with_a_folder_are_the_profiles_and_root_folders_a_book_is
         ("name=AUDIO_DIR", said(&format!("[{AUDIOBOOKS}]"))),
     ]);
     assert_eq!(
-        one.profiles().await.ok().map(|with| (with.root_folders, with.quality.len())),
+        one.profiles()
+            .await
+            .ok()
+            .map(|with| (with.root_folders, with.quality.len())),
         Some((vec![AUDIOBOOKS.to_owned()], 1))
     );
     let (unread, _) = answering(vec![("name=", said("nothing"))]);
     assert_eq!(
         unread.profiles().await.ok().map(|with| with.quality.len()),
         Some(0)
+    );
+}
+
+#[tokio::test]
+async fn a_book_found_is_in_the_format_of_the_libraries_lazylibrarian_shows() {
+    let (lazylibrarian, _) = answering(vec![
+        ("cmd=findBook", said(&found())),
+        ("cmd=getAllBooks", said("[]")),
+        ("name=EBOOK_TAB", said("[0]")),
+        ("name=AUDIO_TAB", said("[True]")),
+    ]);
+    let page = lazylibrarian
+        .lookup(BookUnit::Author, "dune", None)
+        .await
+        .ok();
+    assert_eq!(
+        page.and_then(|page| page.found.first().and_then(|one| one.format.clone())),
+        Some("audiobook".to_owned())
     );
 }
