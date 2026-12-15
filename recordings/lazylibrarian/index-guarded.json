@@ -1,0 +1,14 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "A LazyLibrarian started from the configuration lemonfiber writes, refusing to list the authors it follows to a caller presenting no key: a 200 whose body says Success false with error 400, missing apikey.",
+  "request": {"method": "GET", "path": "/api?cmd=getIndex"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "text/html;charset=utf-8"},
+    "json": {
+      "Data": "",
+      "Error": {"Code": 400, "Message": "Missing parameter: apikey"},
+      "Success": false
+    }
+  }
+}

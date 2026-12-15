@@ -150,6 +150,10 @@ async fn its_books_are_its_titles_and_no_other_kind_is() {
         unsupported_for(lazylibrarian.titles(TitleKind::Music).await).as_deref(),
         Some(BOOKS_ALONE)
     );
+    assert_eq!(
+        unsupported_for(lazylibrarian.titles(TitleKind::Books).await),
+        None
+    );
 }
 
 #[tokio::test]

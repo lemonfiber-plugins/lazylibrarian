@@ -115,6 +115,10 @@ async fn a_command_carried_out_is_answered_ok_and_anything_else_is_refused_in_it
         sent(&http).first().map(String::as_str),
         Some(format!("/api?cmd=queueBook&id=a+b&apikey={KEY}").as_str())
     );
+    assert_eq!(
+        refusal(lazylibrarian.done("queueBook", &[("id", "b")]).await),
+        None
+    );
 }
 
 #[test]
