@@ -17,6 +17,10 @@ pub const API_KEY: &str = "api_key";
 /// The upstream this adapter fronts, as its project names itself.
 pub const UPSTREAM: &str = "LazyLibrarian";
 
+/// The minor of `books.curate` it answers up to: the one a candidate says it is
+/// approximate from, which every author and series it derives is.
+pub const BOOKS_MINOR: u32 = 2;
+
 include!(concat!(env!("OUT_DIR"), "/fronted.rs"));
 
 /// What this adapter says it is: the contracts it speaks and the release it supports.
@@ -25,7 +29,11 @@ pub fn about() -> About {
     About {
         speaks: vec![
             lemonfiber_contract::spoken(library::curate::CAPABILITY, library::curate::MAJOR),
-            lemonfiber_contract::spoken(books::curate::CAPABILITY, books::curate::MAJOR),
+            lemonfiber_contract::spoken_at(
+                books::curate::CAPABILITY,
+                books::curate::MAJOR,
+                BOOKS_MINOR,
+            ),
         ],
         upstream: UPSTREAM.to_owned(),
         releases: vec![Release {

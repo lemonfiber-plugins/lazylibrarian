@@ -403,6 +403,7 @@ fn held_book(reference: String, held: &Held, household: &'static str) -> Candida
         cover: None,
         format: Some(held.format(household).to_owned()),
         state: held.state(),
+        approximate: false,
     }
 }
 
@@ -419,6 +420,7 @@ fn found_book(reference: String, found: &Found, house: &House) -> Candidate {
                 .to_owned(),
         ),
         state: held.map_or(CandidateState::MayAsk, Held::state),
+        approximate: false,
     }
 }
 
@@ -432,6 +434,7 @@ fn author(reference: String, found: &Found, house: &House) -> Candidate {
         cover: None,
         format: Some(house.format.to_owned()),
         state: of_many(house.books.iter().filter(|one| one.by() == Some(name))),
+        approximate: true,
     }
 }
 
@@ -453,6 +456,7 @@ fn series(reference: String, members: &[&Found], house: &House) -> Candidate {
                 .iter()
                 .filter(|one| members.iter().any(|member| member.bookid == one.book_id)),
         ),
+        approximate: true,
     }
 }
 

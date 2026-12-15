@@ -146,13 +146,13 @@ async fn every_case_of_every_contract_spoken_is_recorded_and_read_as_the_core_re
         assert!(!root().join("conformance").exists());
         return;
     }
-    assert_eq!(spoken, ["library.curate@1", "books.curate@1"]);
+    assert_eq!(spoken, ["library.curate@1", "books.curate@1.2"]);
     let mut faults = Vec::new();
     for capability in lemonfiber_contract::capabilities::all() {
-        let named = lemonfiber_contract::spoken(capability.name, capability.major);
-        if !spoken.contains(&named) {
+        if !lemonfiber_contract::speaks(&spoken, capability.name, capability.major) {
             continue;
         }
+        let named = lemonfiber_contract::spoken(capability.name, capability.major);
         for case in cases(&capability) {
             let path = root()
                 .join("conformance")

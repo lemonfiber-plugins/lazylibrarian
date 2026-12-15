@@ -21,9 +21,10 @@ results to each metadata lookup. Nothing writes that file while LazyLibrarian ru
 A book is asked for in one of LazyLibrarian's two libraries, named as a quality
 profile: 1 for eBook, 2 for AudioBook, each with its library's folder as its one root
 folder. Authors and series are derived from the books a lookup finds, so they are only
-as complete as one page of that lookup: an author by the id its metadata source gives
-where a book carries one, by name where it does not. LazyLibrarian's default source,
-OpenLibrary, names no series, so series are looked up only where its source names them.
+as complete as one page of that lookup, and each says it is approximate, so a member's
+search says so too: an author by the id its metadata source gives where a book carries
+one, by name where it does not. LazyLibrarian's default source, OpenLibrary, names no
+series, so series are looked up only where its source names them.
 
 What LazyLibrarian's API cannot do is answered unsupported rather than done another
 way: following an author or a series, removing a book, and everything of

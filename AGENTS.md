@@ -11,7 +11,7 @@
 
 LazyLibrarian as a first-party lemonfiber plugin, the substitute that proves
 `books.curate` in Bindery's stead: `plugin.toml`, the configuration LazyLibrarian
-starts from, and the adapter that speaks the `library.curate@1` and `books.curate@1`
+starts from, and the adapter that speaks the `library.curate@1` and `books.curate@1.2`
 contracts in front of it. The adapter is the Rust crate at the root, built on
 `lemonfiber-adapter-kit` from the core at the commit `Cargo.toml` pins, into the image
 the `Dockerfile` builds. `release.yml` publishes that image from every commit on `main`

@@ -83,6 +83,14 @@ fn candidate(reference: String, name: &str, by: Option<&str>, state: CandidateSt
         cover: None,
         format: Some(BOTH.to_owned()),
         state,
+        approximate: false,
+    }
+}
+
+fn derived(reference: String, name: &str, by: Option<&str>, state: CandidateState) -> Candidate {
+    Candidate {
+        approximate: true,
+        ..candidate(reference, name, by, state)
     }
 }
 
@@ -207,13 +215,13 @@ async fn authors_are_derived_from_the_books_found_one_to_an_id_or_else_to_a_name
     assert_eq!(
         page.map(|page| page.found),
         Some(vec![
-            candidate(
+            derived(
                 Reference::composed("OL79A", &["Frank Herbert"]),
                 "Frank Herbert",
                 None,
                 CandidateState::PartlyHere
             ),
-            candidate(
+            derived(
                 Reference::composed("-", &["Anon Writer"]),
                 "Anon Writer",
                 None,
@@ -243,7 +251,7 @@ async fn series_are_derived_only_where_the_books_found_name_them() {
     let page = named.lookup(BookUnit::Series, "dune", None).await.ok();
     assert_eq!(
         page.map(|page| page.found),
-        Some(vec![candidate(
+        Some(vec![derived(
             Reference::composed("-", &["Dune"]),
             "Dune",
             Some("Frank Herbert"),
@@ -261,8 +269,8 @@ async fn a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup(
         .ok()
         .flatten();
     assert_eq!(
-        held.map(|one| (one.year, one.state)),
-        Some((Some(1965), CandidateState::Here))
+        held.map(|one| (one.year, one.state, one.approximate)),
+        Some((Some(1965), CandidateState::Here, false))
     );
     assert!(!http.asked_for("findBook"));
     let reference = book("OL2W", "Children of Dune", "Frank Herbert");
@@ -295,7 +303,10 @@ async fn an_author_is_found_again_by_its_id_or_else_by_its_name() {
             .await
             .ok()
             .flatten();
-        assert_eq!(one.map(|one| one.name), Some(name.to_owned()));
+        assert_eq!(
+            one.map(|one| (one.name, one.approximate)),
+            Some((name.to_owned(), true))
+        );
     }
     for (id, name) in [("OL1A", "Frank Herbert"), ("-", "Nobody")] {
         assert_eq!(
@@ -322,7 +333,10 @@ async fn a_series_is_found_again_by_its_name_where_the_books_found_name_series()
         .await
         .ok()
         .flatten();
-    assert_eq!(one.map(|one| one.state), Some(CandidateState::Asked));
+    assert_eq!(
+        one.map(|one| (one.state, one.approximate)),
+        Some((CandidateState::Asked, true))
+    );
     assert_eq!(
         named
             .candidate(BookUnit::Series, &Reference::composed("-", &["Emma"]))
