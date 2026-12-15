@@ -1,0 +1,120 @@
+use std::sync::Arc;
+
+use lemonfiber_adapter_kit::credential::Holding;
+use lemonfiber_fixtures::http::{Answer, Fake};
+use lemonfiber_ports::service::Failure;
+
+use super::testing::{
+    answering, lazylibrarian_in, refusal, said, sent, BASE, KEY, KEY_REFUSED, VERSION,
+};
+use super::{unsupported, LazyLibrarian, SERVICE};
+
+struct Unheld;
+
+impl Holding for Unheld {
+    fn key(&self) -> Result<String, String> {
+        Err("no key was written".to_owned())
+    }
+}
+
+fn refused(detail: &str) -> Option<String> {
+    Some(detail.to_owned())
+}
+
+#[tokio::test]
+async fn it_answers_while_its_api_names_a_version_to_the_key_it_holds() {
+    let (lazylibrarian, http) = answering(vec![("cmd=getCurrentVersion", said(VERSION))]);
+    assert!(lazylibrarian.answers().await);
+    assert_eq!(
+        sent(&http),
+        [format!("/api?cmd=getCurrentVersion&apikey={KEY}")]
+    );
+}
+
+#[tokio::test]
+async fn it_does_not_answer_where_nothing_does_or_its_key_is_refused() {
+    for http in [Fake::silent(), Fake::always(said(KEY_REFUSED))] {
+        assert!(!lazylibrarian_in(&http).answers().await);
+    }
+}
+
+#[tokio::test]
+async fn a_refused_key_is_unauthorised_and_any_other_refusal_says_lazylibrarian_s_words() {
+    let (lazylibrarian, _) = answering(vec![("cmd=", said(KEY_REFUSED))]);
+    assert!(matches!(
+        lazylibrarian.version().await,
+        Err(Failure::Unauthorised { .. })
+    ));
+    let (lazylibrarian, _) = answering(vec![(
+        "cmd=",
+        said(r#"{"Success": false, "Data": "", "Error": {"Code": 501, "Message": "Unknown command"}}"#),
+    )]);
+    assert_eq!(
+        refusal(lazylibrarian.version().await),
+        refused("LazyLibrarian refused getCurrentVersion: Unknown command")
+    );
+    let (lazylibrarian, _) = answering(vec![("cmd=", said(r#"{"Success": false}"#))]);
+    assert_eq!(
+        refusal(lazylibrarian.version().await),
+        refused("LazyLibrarian refused getCurrentVersion: ")
+    );
+}
+
+#[tokio::test]
+async fn a_version_it_does_not_name_is_refused() {
+    for body in [
+        r#"{"Success": true, "Data": ""}"#,
+        r#"{"Success": true, "Data": 7}"#,
+    ] {
+        let (lazylibrarian, _) = answering(vec![("cmd=", said(body))]);
+        assert_eq!(
+            refusal(lazylibrarian.version().await),
+            refused("LazyLibrarian named no version")
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_status_other_than_a_success_is_the_refusal_it_amounts_to() {
+    let (lazylibrarian, _) = answering(vec![("cmd=", Answer::reply(503, ""))]);
+    assert!(matches!(
+        lazylibrarian.version().await,
+        Err(Failure::Unavailable { .. })
+    ));
+}
+
+#[tokio::test]
+async fn nothing_is_asked_without_a_key() {
+    let http = Fake::silent();
+    let lazylibrarian = LazyLibrarian::new(http.clone(), BASE, Arc::new(Unheld));
+    assert_eq!(
+        refusal(lazylibrarian.version().await),
+        refused("this adapter holds no key for LazyLibrarian: no key was written")
+    );
+    assert!(http.requests().is_empty());
+}
+
+#[tokio::test]
+async fn a_command_carried_out_is_answered_ok_and_anything_else_is_refused_in_its_words() {
+    let (lazylibrarian, http) = answering(vec![
+        ("cmd=queueBook", said("OK\n")),
+        ("cmd=unqueueBook", said("Invalid id: X")),
+    ]);
+    assert!(lazylibrarian.done("queueBook", &[("id", "a b")]).await.is_ok());
+    assert_eq!(
+        refusal(lazylibrarian.done("unqueueBook", &[("id", "X")]).await),
+        refused("Invalid id: X")
+    );
+    assert_eq!(
+        sent(&http).first().map(String::as_str),
+        Some(format!("/api?cmd=queueBook&id=a+b&apikey={KEY}").as_str())
+    );
+}
+
+#[test]
+fn what_it_cannot_do_is_unsupported_and_blamed_on_it() {
+    assert!(matches!(
+        unsupported("no such thing"),
+        Failure::Unsupported { service, detail } if service == SERVICE && detail == "no such thing"
+    ));
+}
