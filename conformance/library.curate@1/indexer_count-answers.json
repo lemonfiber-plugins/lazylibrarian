@@ -1,0 +1,10 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "The indexers a fresh LazyLibrarian holds: none.",
+  "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/indexer_count", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": 0
+  }
+}

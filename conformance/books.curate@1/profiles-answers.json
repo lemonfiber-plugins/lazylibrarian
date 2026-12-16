@@ -1,0 +1,18 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "The two kinds of book a fresh LazyLibrarian files, as its quality profiles, its eBook and audiobook folders as root folders, and no metadata profiles.",
+  "request": {"method": "POST", "path": "/lemonfiber/books.curate/v1/profiles", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": {
+      "metadata": [],
+      "quality": [
+        {"id": 1, "name": "eBook"},
+        {"id": 2, "name": "AudioBook"}
+      ],
+      "root_folders": ["/data/media/books", "/data/media/audiobooks"],
+      "units": ["book"]
+    }
+  }
+}

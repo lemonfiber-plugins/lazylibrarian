@@ -1,0 +1,10 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "LazyLibrarian's API registers and lists no root folder, so this is unsupported.",
+  "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/register_root_folder", "accept": "application/json"},
+  "response": {
+    "status": 500,
+    "headers": {"content-type": "application/problem+json"},
+    "json": {"detail": "LazyLibrarian's API registers and lists no root folder", "type": "unsupported"}
+  }
+}

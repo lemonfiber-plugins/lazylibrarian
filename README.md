@@ -41,6 +41,8 @@ own web interface.
 | `Cargo.toml`, `src/` | The adapter, built on `lemonfiber-adapter-kit` |
 | `Dockerfile` | The adapter's image |
 | `recordings/` | What the pinned LazyLibrarian answered each proof |
+| `conformance/library.curate@1/` | The adapter's answer to each conformance case, in front of the pinned LazyLibrarian |
+| `conformance/books.curate@1/` | The adapter's answer to each conformance case, in front of the pinned LazyLibrarian |
 | `targets.toml` | The lemonfiber its checks run against, and the core the adapter is built on |
 | `proofs.json` | What those checks said, committed |
 | `status.toml` | The requirements this repository holds |
