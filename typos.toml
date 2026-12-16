@@ -16,3 +16,7 @@ gotson = "gotson"
 # the checker reads the prefix on its own as a misspelling of "AND". A bundled
 # part's repository takes this file.
 ND = "ND"
+
+[files]
+# What an upstream answered, recorded as it served it.
+extend-exclude = ["recordings/"]
