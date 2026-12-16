@@ -10,5 +10,6 @@ lemonfiber = "lemonfiber"
 Servarr = "Servarr"
 
 [files]
-# What an upstream answered, recorded as it served it.
-extend-exclude = ["recordings/"]
+# What an upstream answered, recorded as it served it, and the titles and names
+# LazyLibrarian's metadata source answers a lookup with, as their authors spell them.
+extend-exclude = ["recordings/", "conformance/books.curate@1/lookup-answers.json"]
