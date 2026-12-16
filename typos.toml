@@ -8,3 +8,7 @@ ratatui = "ratatui"
 Ratatui = "Ratatui"
 lemonfiber = "lemonfiber"
 Servarr = "Servarr"
+
+[files]
+# What LazyLibrarian answered, recorded as it served it.
+extend-exclude = ["recordings/"]
