@@ -10,5 +10,5 @@ lemonfiber = "lemonfiber"
 Servarr = "Servarr"
 
 [files]
-# What LazyLibrarian answered, recorded as it served it.
+# What an upstream answered, recorded as it served it.
 extend-exclude = ["recordings/"]
