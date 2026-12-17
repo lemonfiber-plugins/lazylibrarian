@@ -36,8 +36,7 @@ const NUMBERED_TITLE: i64 = 0;
 pub(super) const BOOKS_ALONE: &str =
     "LazyLibrarian curates books, which no kind of media this asks about is";
 
-const NO_CLIENTS: &str =
-    "LazyLibrarian's API registers, lists, changes and tests no download client";
+const NO_CLIENT_TEST: &str = "LazyLibrarian's API tests no download client";
 
 const NO_FOLDERS: &str = "LazyLibrarian's API registers and lists no root folder";
 
@@ -112,33 +111,33 @@ impl Client for LazyLibrarian {
         })
     }
 
-    async fn register_download_client(&self, _client: &DownloadClient) -> Result<(), Failure> {
-        Err(unsupported(NO_CLIENTS))
+    async fn register_download_client(&self, client: &DownloadClient) -> Result<(), Failure> {
+        self.register(client).await
     }
 
     async fn update_download_client(
         &self,
-        _id: &str,
-        _client: &DownloadClient,
+        id: &str,
+        client: &DownloadClient,
     ) -> Result<(), Failure> {
-        Err(unsupported(NO_CLIENTS))
+        self.update(id, client).await
     }
 
     async fn set_client_field(
         &self,
-        _id: &str,
-        _field: &str,
-        _value: Option<&str>,
+        id: &str,
+        field: &str,
+        value: Option<&str>,
     ) -> Result<(), Failure> {
-        Err(unsupported(NO_CLIENTS))
+        self.set_field(id, field, value).await
     }
 
-    async fn forget_download_client(&self, _id: &str) -> Result<(), Failure> {
-        Err(unsupported(NO_CLIENTS))
+    async fn forget_download_client(&self, id: &str) -> Result<(), Failure> {
+        self.forget(id).await
     }
 
     async fn test_download_clients(&self) -> Result<Vec<ClientProbe>, Failure> {
-        Err(unsupported(NO_CLIENTS))
+        Err(unsupported(NO_CLIENT_TEST))
     }
 
     async fn register_root_folder(&self, _folder: &RootFolder) -> Result<(), Failure> {
@@ -150,7 +149,7 @@ impl Client for LazyLibrarian {
     }
 
     async fn download_clients(&self) -> Result<Vec<RegisteredClient>, Failure> {
-        Err(unsupported(NO_CLIENTS))
+        self.held_clients().await
     }
 
     async fn quality_profiles(&self) -> Result<Vec<QualityProfile>, Failure> {

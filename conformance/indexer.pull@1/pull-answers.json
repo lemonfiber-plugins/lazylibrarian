@@ -1,0 +1,10 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "Pulled with no aggregator handed, as the case before kept none: the adapter asks nothing and answers that it is done.",
+  "request": {"method": "POST", "path": "/lemonfiber/indexer.pull/v1/pull", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body_starts_with": "null"
+  }
+}

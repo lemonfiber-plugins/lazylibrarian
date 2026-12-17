@@ -1,10 +1,10 @@
 {
   "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
-  "note": "LazyLibrarian's API registers, lists, changes and tests no download client, so this is unsupported.",
+  "note": "The SABnzbd the case names, with its API key and category: set as LazyLibrarian's SABnzbd and switched on.",
   "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/register_download_client", "accept": "application/json"},
   "response": {
-    "status": 500,
-    "headers": {"content-type": "application/problem+json"},
-    "json": {"detail": "LazyLibrarian's API registers, lists, changes and tests no download client", "type": "unsupported"}
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body_starts_with": "null"
   }
 }

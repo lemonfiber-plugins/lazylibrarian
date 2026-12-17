@@ -11,8 +11,10 @@ use lemonfiber_ports::service::Failure;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
+mod clients;
 mod collecting;
 mod curating;
+mod pulling;
 mod wire;
 
 /// What every failure is blamed on.
@@ -26,10 +28,14 @@ const KEY_REFUSED: [u16; 2] = [401, 503];
 
 const DONE: &str = "OK";
 
+const READ_SETTING: &str = "readCFG";
+
 /// A client for one LazyLibrarian, presenting the key `held` supplies on every call.
 pub struct LazyLibrarian {
     endpoint: Endpoint,
+    http: Arc<dyn Http>,
     held: Arc<dyn Holding>,
+    handed: pulling::Handed,
 }
 
 #[derive(Deserialize)]
@@ -55,8 +61,10 @@ impl LazyLibrarian {
     #[must_use]
     pub fn new(http: Arc<dyn Http>, base: impl Into<String>, held: Arc<dyn Holding>) -> Self {
         Self {
-            endpoint: Endpoint::new(http, base, SERVICE),
+            endpoint: Endpoint::new(Arc::clone(&http), base, SERVICE),
+            http,
             held,
+            handed: pulling::Handed::default(),
         }
     }
 
@@ -152,6 +160,19 @@ impl LazyLibrarian {
             .body
             .trim()
             .to_owned())
+    }
+
+    /// The value of the setting `name` in `group`, as `readCFG` answers it bracketed, or
+    /// nothing and what was said where it answered otherwise.
+    async fn configured(&self, group: &str, name: &str) -> Result<Result<String, String>, Failure> {
+        let said = self
+            .text(READ_SETTING, &[("name", name), ("group", group)], None)
+            .await?;
+        Ok(said
+            .strip_prefix('[')
+            .and_then(|value| value.strip_suffix(']'))
+            .map(str::to_owned)
+            .ok_or(said))
     }
 
     async fn done(&self, command: &str, fields: &[(&str, &str)]) -> Result<(), Failure> {

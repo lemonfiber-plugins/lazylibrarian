@@ -26,8 +26,6 @@ const QUEUE: &str = "queueBook";
 
 const SEARCH: &str = "searchBook";
 
-const SETTING: &str = "readCFG";
-
 const SETTINGS_GROUP: &str = "General";
 
 const PAGE: usize = 20;
@@ -105,14 +103,10 @@ impl LazyLibrarian {
     }
 
     async fn setting(&self, name: &str) -> Result<String, Failure> {
-        let said = self
-            .text(SETTING, &[("name", name), ("group", SETTINGS_GROUP)], None)
-            .await?;
-        Ok(said
-            .strip_prefix('[')
-            .and_then(|said| said.strip_suffix(']'))
-            .unwrap_or_default()
-            .to_owned())
+        Ok(self
+            .configured(SETTINGS_GROUP, name)
+            .await?
+            .unwrap_or_default())
     }
 
     async fn switched_on(&self, name: &str) -> Result<bool, Failure> {
