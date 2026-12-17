@@ -43,7 +43,10 @@ torrent client switched on. An NZBHydra2 is one Newznab provider. Each provider 
 is named for what it reads, ending `(lemonfiber via <Prowlarr> #<indexer>)` or
 `(lemonfiber)`, and only those are changed: reading again renames, moves or deletes each
 as the Prowlarr now holds its indexer, and leaves one the operator switched off switched
-off. Every other provider is the operator's.
+off. Every other provider is the operator's. The adapter reads only an aggregator
+lemonfiber handed it since it started, with the key it was handed, never one a provider
+in LazyLibrarian names; after a restart it reads nothing until lemonfiber hands it its
+aggregators again, which the next seed does.
 
 What LazyLibrarian's API cannot do is answered unsupported rather than done another
 way: following an author or a series, removing a book, testing a download client, and

@@ -117,9 +117,10 @@ async fn nothing_is_added_for_a_kind_it_holds_no_client_for() {
     assert!(provider_commands(&http).is_empty());
 }
 
-#[tokio::test]
-async fn pulling_again_renames_moves_and_deletes_only_its_own_providers() {
-    let held = [
+const PLANTED: &str = "Planted (lemonfiber via Prowlarr #3)";
+
+fn held_beside_the_operators() -> String {
+    [
         entry(
             "Old Name (lemonfiber via Prowlarr #1)",
             "http://prowlarr:9696/1/api",
@@ -136,11 +137,55 @@ async fn pulling_again_renames_moves_and_deletes_only_its_own_providers() {
             "http://prowlarr:9696/api",
             "theirs",
         ),
+        entry(PLANTED, "http://elsewhere:9696/3/api", "planted"),
     ]
-    .join(",");
+    .join(",")
+}
+
+#[tokio::test]
+async fn pulling_again_renames_moves_and_deletes_only_its_own_providers() {
     let mut routes = vec![
         ("/api/v1/indexer", said(INDEXERS)),
-        ("cmd=listNabProviders", listed(&held)),
+        ("cmd=listNabProviders", listed(&held_beside_the_operators())),
+        ("cmd=changeProvider", said(ADDED)),
+        ("cmd=delProvider", said(ADDED)),
+    ];
+    routes.extend(switched("1"));
+    let (lazylibrarian, http) = answering(routes);
+
+    assert!(lazylibrarian.add_aggregator(&prowlarr()).await.is_ok());
+    assert!(lazylibrarian.pull().await.is_ok());
+
+    let followed = [
+        asked(
+            "changeProvider",
+            &[
+                ("name", "Old Name (lemonfiber via Prowlarr #1)"),
+                ("providertype", "newznab"),
+                ("altername", "Books Usenet (lemonfiber via Prowlarr #1)"),
+                ("HOST", "http://prowlarr:9696/1/api"),
+                ("prov_apikey", PROWLARR_KEY),
+            ],
+        ),
+        asked(
+            "delProvider",
+            &[
+                ("name", "Gone (lemonfiber via Prowlarr #4)"),
+                ("providertype", "newznab"),
+            ],
+        ),
+    ];
+    assert_eq!(
+        provider_commands(&http),
+        [followed.clone(), followed].concat()
+    );
+}
+
+#[tokio::test]
+async fn only_an_aggregator_lemonfiber_handed_it_is_read_and_sent_its_key() {
+    let mut routes = vec![
+        ("/api/v1/indexer", said(INDEXERS)),
+        ("cmd=listNabProviders", listed(&held_beside_the_operators())),
         ("cmd=changeProvider", said(ADDED)),
         ("cmd=delProvider", said(ADDED)),
     ];
@@ -148,29 +193,24 @@ async fn pulling_again_renames_moves_and_deletes_only_its_own_providers() {
     let (lazylibrarian, http) = answering(routes);
 
     assert!(lazylibrarian.pull().await.is_ok());
+    assert!(http.requests().is_empty());
 
-    assert_eq!(
-        provider_commands(&http),
-        [
-            asked(
-                "changeProvider",
-                &[
-                    ("name", "Old Name (lemonfiber via Prowlarr #1)"),
-                    ("providertype", "newznab"),
-                    ("altername", "Books Usenet (lemonfiber via Prowlarr #1)"),
-                    ("HOST", "http://prowlarr:9696/1/api"),
-                    ("prov_apikey", PROWLARR_KEY),
-                ]
-            ),
-            asked(
-                "delProvider",
-                &[
-                    ("name", "Gone (lemonfiber via Prowlarr #4)"),
-                    ("providertype", "newznab"),
-                ]
-            ),
-        ]
+    assert!(lazylibrarian.add_aggregator(&prowlarr()).await.is_ok());
+    assert!(lazylibrarian.pull().await.is_ok());
+    let requests = http.requests();
+    assert!(
+        requests
+            .iter()
+            .all(|one| !one.url.starts_with("http://elsewhere")),
+        "{requests:?}"
     );
+    assert!(requests
+        .iter()
+        .filter(|one| one.url.starts_with(PROWLARR))
+        .all(|one| one.headers == [("X-Api-Key".to_owned(), PROWLARR_KEY.to_owned())]));
+    assert!(provider_commands(&http)
+        .iter()
+        .all(|one| !one.contains("Planted") && !one.contains("planted")));
 }
 
 #[tokio::test]
@@ -187,6 +227,7 @@ async fn a_provider_already_as_wanted_is_left_alone() {
     routes.extend(switched("1"));
     let (lazylibrarian, http) = answering(routes);
 
+    assert!(lazylibrarian.add_aggregator(&prowlarr()).await.is_ok());
     assert!(lazylibrarian.pull().await.is_ok());
     assert!(provider_commands(&http).is_empty());
 }
@@ -223,28 +264,34 @@ async fn an_nzbhydra2_is_one_newznab_provider() {
 }
 
 #[tokio::test]
-async fn its_aggregators_are_where_its_own_providers_read_and_whether_each_holds_a_key() {
+async fn its_aggregators_are_those_handed_it_and_whether_each_came_with_a_key() {
     let held = [
         entry(
             "A (lemonfiber via Prowlarr #1)",
             "http://prowlarr:9696/1/api",
             PROWLARR_KEY,
         ),
-        entry(
-            "B (lemonfiber via Prowlarr #2)",
-            "http://prowlarr:9696/2/api",
-            "",
-        ),
-        entry("NZBHydra2 (lemonfiber)", "http://nzbhydra2:5076/api", "k"),
-        entry("Mine", "http://elsewhere/api", "theirs"),
-        entry(
-            "Moved (lemonfiber via Prowlarr #5)",
-            "http://prowlarr:9696/5",
-            PROWLARR_KEY,
-        ),
+        entry(PLANTED, "http://elsewhere:9696/3/api", "planted"),
     ]
     .join(",");
-    let (lazylibrarian, _) = answering(vec![("cmd=listNabProviders", listed(&held))]);
+    let mut routes = vec![
+        ("/api/v1/indexer", said("[]")),
+        ("cmd=listNabProviders", listed(&held)),
+        ("cmd=delProvider", said(ADDED)),
+        ("cmd=addProvider", said(ADDED)),
+    ];
+    routes.extend(switched("1"));
+    let (lazylibrarian, _) = answering(routes);
+    assert_eq!(lazylibrarian.aggregators().await.ok(), Some(Vec::new()));
+
+    let hydra = AggregatorAt {
+        name: "NZBHydra2".to_owned(),
+        url: "http://nzbhydra2:5076".to_owned(),
+        protocol: Protocol("nzbhydra2".to_owned()),
+        key: String::new(),
+    };
+    assert!(lazylibrarian.add_aggregator(&prowlarr()).await.is_ok());
+    assert!(lazylibrarian.add_aggregator(&hydra).await.is_ok());
 
     assert_eq!(
         lazylibrarian.aggregators().await.ok(),
@@ -252,12 +299,12 @@ async fn its_aggregators_are_where_its_own_providers_read_and_whether_each_holds
             KnownAggregator {
                 id: "http://nzbhydra2:5076".to_owned(),
                 url: "http://nzbhydra2:5076".to_owned(),
-                keyed: true,
+                keyed: false,
             },
             KnownAggregator {
                 id: PROWLARR.to_owned(),
                 url: PROWLARR.to_owned(),
-                keyed: false,
+                keyed: true,
             },
         ])
     );
@@ -345,5 +392,5 @@ async fn providers_listed_in_another_shape_are_refused() {
         "cmd=listNabProviders",
         said(r#"{"Success": true, "Data": "none", "Error": {"Code": 200, "Message": "OK"}}"#),
     )]);
-    assert!(refusal(lazylibrarian.aggregators().await).is_some());
+    assert!(refusal(lazylibrarian.add_aggregator(&prowlarr()).await).is_some());
 }

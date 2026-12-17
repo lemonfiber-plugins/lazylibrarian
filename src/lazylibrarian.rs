@@ -35,6 +35,7 @@ pub struct LazyLibrarian {
     endpoint: Endpoint,
     http: Arc<dyn Http>,
     held: Arc<dyn Holding>,
+    handed: pulling::Handed,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +64,7 @@ impl LazyLibrarian {
             endpoint: Endpoint::new(Arc::clone(&http), base, SERVICE),
             http,
             held,
+            handed: pulling::Handed::default(),
         }
     }
 

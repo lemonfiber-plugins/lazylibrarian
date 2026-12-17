@@ -3,8 +3,13 @@
 //! Newznab or Torznab provider reached through that Prowlarr, and an `NZBHydra2` as one
 //! Newznab provider. Each is named so this adapter tells its own providers from the
 //! operator's, and only its own are ever changed.
+//!
+//! Only an aggregator lemonfiber handed this adapter is ever read, with the key it was
+//! handed: what LazyLibrarian's providers say is never followed, so whoever can change a
+//! provider there chooses no host this adapter calls and is sent no key.
 
 use std::collections::BTreeMap;
+use std::sync::{Mutex, PoisonError};
 
 use async_trait::async_trait;
 use lemonfiber_adapter_kit::endpoint::Endpoint;
@@ -53,6 +58,26 @@ const ON: &str = "1";
 const USENET: &str = "usenet";
 
 const TORRENT: &str = "torrent";
+
+/// Every aggregator lemonfiber handed this adapter since it started, by where it is reached.
+#[derive(Default)]
+pub(super) struct Handed(Mutex<BTreeMap<String, AggregatorAt>>);
+
+impl Handed {
+    fn hand(&self, base: &str, aggregator: &AggregatorAt) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(base.to_owned(), aggregator.clone());
+    }
+
+    fn all(&self) -> BTreeMap<String, AggregatorAt> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
 
 /// The kind of provider LazyLibrarian holds one in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -338,20 +363,14 @@ impl LazyLibrarian {
 #[async_trait]
 impl PullsIndexers for LazyLibrarian {
     async fn aggregators(&self) -> Result<Vec<KnownAggregator>, Failure> {
-        let mut keyed: BTreeMap<String, bool> = BTreeMap::new();
-        for own in self.own_providers().await? {
-            let held = !own.provider.key.is_empty();
-            keyed
-                .entry(own.base)
-                .and_modify(|all| *all &= held)
-                .or_insert(held);
-        }
-        Ok(keyed
-            .into_iter()
-            .map(|(base, keyed)| KnownAggregator {
-                id: base.clone(),
-                url: base,
-                keyed,
+        Ok(self
+            .handed
+            .all()
+            .into_values()
+            .map(|handed| KnownAggregator {
+                id: handed.url.clone(),
+                url: handed.url,
+                keyed: !handed.key.is_empty(),
             })
             .collect())
     }
@@ -364,21 +383,24 @@ impl PullsIndexers for LazyLibrarian {
         let base = aggregator.url.trim_end_matches('/');
         let held = self.own_providers().await?;
         self.follow((base, protocol, &aggregator.name), &aggregator.key, &held)
-            .await
+            .await?;
+        self.handed.hand(base, aggregator);
+        Ok(())
     }
 
     async fn pull(&self) -> Result<(), Failure> {
-        let held = self.own_providers().await?;
-        let mut followed: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
-        for own in &held {
-            if let Source::Indexer { aggregator, .. } = &own.source {
-                followed
-                    .entry(own.base.as_str())
-                    .or_insert((aggregator.as_str(), own.provider.key.as_str()));
-            }
+        let handed = self.handed.all();
+        if handed.is_empty() {
+            return Ok(());
         }
-        for (base, (aggregator, key)) in followed {
-            self.follow((base, SERVARR, aggregator), key, &held).await?;
+        let held = self.own_providers().await?;
+        for (base, aggregator) in &handed {
+            self.follow(
+                (base, &aggregator.protocol.0, &aggregator.name),
+                &aggregator.key,
+                &held,
+            )
+            .await?;
         }
         Ok(())
     }
