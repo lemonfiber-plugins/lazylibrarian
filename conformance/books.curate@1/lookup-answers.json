@@ -1,0 +1,34 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "The books LazyLibrarian's metadata source finds for the case's words, none of them held, each named by the id and the words that find it again.",
+  "request": {"method": "POST", "path": "/lemonfiber/books.curate/v1/lookup", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": {
+      "found": [
+        {"by": "James P. Spradley", "cover": "http://covers.openlibrary.org/b/id/4650867-S.jpg", "format": "both", "name": "Conformity and conflict", "reference": "OL15457677W~Q29uZm9ybWl0eSBhbmQgY29uZmxpY3Q~SmFtZXMgUC4gU3ByYWRsZXk", "state": "may-ask", "year": 1971},
+        {"by": "P. S. Kalsi", "cover": null, "format": "both", "name": "Stereochemistry", "reference": "OL4645173W~U3RlcmVvY2hlbWlzdHJ5~UC4gUy4gS2Fsc2k", "state": "may-ask", "year": 1990},
+        {"by": "Charles A. Kiesler", "cover": "http://covers.openlibrary.org/b/id/6690649-S.jpg", "format": "both", "name": "Conformity", "reference": "OL3909690W~Q29uZm9ybWl0eQ~Q2hhcmxlcyBBLiBLaWVzbGVy", "state": "may-ask", "year": 1969},
+        {"by": "Zeev Nehari", "cover": "http://covers.openlibrary.org/b/id/314900-S.jpg", "format": "both", "name": "Conformal mapping", "reference": "OL7014450W~Q29uZm9ybWFsIG1hcHBpbmc~WmVldiBOZWhhcmk", "state": "may-ask", "year": 1952},
+        {"by": "Alice Chetwynd Ley", "cover": "http://covers.openlibrary.org/b/id/13249407-S.jpg", "format": "both", "name": "A Conformable Wife", "reference": "OL3149455W~QSBDb25mb3JtYWJsZSBXaWZl~QWxpY2UgQ2hldHd5bmQgTGV5", "state": "may-ask", "year": 1981},
+        {"by": "John Hornor Jacobs", "cover": "http://covers.openlibrary.org/b/id/9919582-S.jpg", "format": "both", "name": "The Conformity", "reference": "OL20000237W~VGhlIENvbmZvcm1pdHk~Sm9obiBIb3Jub3IgSmFjb2Jz", "state": "may-ask", "year": 2015},
+        {"by": "Chris Guillebeau", "cover": "http://covers.openlibrary.org/b/id/6676566-S.jpg", "format": "both", "name": "The Art of Non-Conformity", "reference": "OL15598583W~VGhlIEFydCBvZiBOb24tQ29uZm9ybWl0eQ~Q2hyaXMgR3VpbGxlYmVhdQ", "state": "may-ask", "year": 2010},
+        {"by": "P. S. Kalsi", "cover": "http://covers.openlibrary.org/b/id/10089956-S.jpg", "format": "both", "name": "Stereochemistry", "reference": "OL20795210W~U3RlcmVvY2hlbWlzdHJ5~UC4gUy4gS2Fsc2k", "state": "may-ask", "year": 1990},
+        {"by": "Zick Rubin", "cover": "http://covers.openlibrary.org/b/id/4472725-S.jpg", "format": "both", "name": "Doing unto others", "reference": "OL4326406W~RG9pbmcgdW50byBvdGhlcnM~WmljayBSdWJpbg", "state": "may-ask", "year": 1974},
+        {"by": "Cass R. Sunstein", "cover": "http://covers.openlibrary.org/b/id/8796699-S.jpg", "format": "both", "name": "Conformity", "reference": "OL20152134W~Q29uZm9ybWl0eQ~Q2FzcyBSLiBTdW5zdGVpbg", "state": "may-ask", "year": 2019},
+        {"by": "Charles Williams", "cover": "http://covers.openlibrary.org/b/id/6262357-S.jpg", "format": "both", "name": "Poems of conformity", "reference": "OL1155774W~UG9lbXMgb2YgY29uZm9ybWl0eQ~Q2hhcmxlcyBXaWxsaWFtcw", "state": "may-ask", "year": 1917},
+        {"by": "Baron Georges Cuvier", "cover": "http://covers.openlibrary.org/b/id/5749265-S.jpg", "format": "both", "name": "The animal kingdom", "reference": "OL198898W~VGhlIGFuaW1hbCBraW5nZG9t~QmFyb24gR2VvcmdlcyBDdXZpZXI", "state": "may-ask", "year": 1827},
+        {"by": "Jack Wohl", "cover": "http://covers.openlibrary.org/b/id/6944607-S.jpg", "format": "both", "name": "The conformers", "reference": "OL4689964W~VGhlIGNvbmZvcm1lcnM~SmFjayBXb2hs", "state": "may-ask", "year": 1960},
+        {"by": "Murray R. Spiegel", "cover": "http://covers.openlibrary.org/b/id/8731899-S.jpg", "format": "both", "name": "Complex Variables With an Introduction to Confo", "reference": "OL509084W~Q29tcGxleCBWYXJpYWJsZXMgV2l0aCBhbiBJbnRyb2R1Y3Rpb24gdG8gQ29uZm8~TXVycmF5IFIuIFNwaWVnZWw", "state": "may-ask", "year": 1964},
+        {"by": "Glenn Beck", "cover": "http://covers.openlibrary.org/b/id/11609159-S.jpg", "format": "both", "name": "Conform", "reference": "OL19983432W~Q29uZm9ybQ~R2xlbm4gQmVjaw", "state": "may-ask", "year": 2014},
+        {"by": "Kenneth D. Boa", "cover": "http://covers.openlibrary.org/b/id/170393-S.jpg", "format": "both", "name": "Conformed to His Image", "reference": "OL8549150W~Q29uZm9ybWVkIHRvIEhpcyBJbWFnZQ~S2VubmV0aCBELiBCb2E", "state": "may-ask", "year": 2001},
+        {"by": "P. S. Kalsi", "cover": null, "format": "both", "name": "Stereochemistry Conformation and Mechanism", "reference": "OL21694170W~U3RlcmVvY2hlbWlzdHJ5IENvbmZvcm1hdGlvbiBhbmQgTWVjaGFuaXNt~UC4gUy4gS2Fsc2k", "state": "may-ask", "year": 2006},
+        {"by": "Elizabeth George", "cover": "http://covers.openlibrary.org/b/id/1489246-S.jpg", "format": "both", "name": "Una Mujer Conforme Al Corazon De Dios", "reference": "OL456444W~VW5hIE11amVyIENvbmZvcm1lIEFsIENvcmF6b24gRGUgRGlvcw~RWxpemFiZXRoIEdlb3JnZQ", "state": "may-ask", "year": 2001},
+        {"by": "Matt Bernstein Sycamore", "cover": "http://covers.openlibrary.org/b/id/838553-S.jpg", "format": "both", "name": "Nobody Passes", "reference": "OL5969209W~Tm9ib2R5IFBhc3Nlcw~TWF0dCBCZXJuc3RlaW4gU3ljYW1vcmU", "state": "may-ask", "year": 2006},
+        {"by": "Bernard P. Cohen", "cover": "http://covers.openlibrary.org/b/id/9638279-S.jpg", "format": "both", "name": "Conflict and conformity", "reference": "OL4630486W~Q29uZmxpY3QgYW5kIGNvbmZvcm1pdHk~QmVybmFyZCBQLiBDb2hlbg", "state": "may-ask", "year": 1963}
+      ],
+      "next": "20"
+    }
+  }
+}
