@@ -106,6 +106,7 @@ async fn another_client_or_credential_is_unsupported_and_nothing_is_written() {
         signed_in("transmission"),
         signed_in("sabnzbd"),
         client("nzbget", Credential::ApiKey("key".to_owned())),
+        client("qbittorrent", Credential::ApiKey("key".to_owned())),
     ] {
         assert!(
             unsupported_for(lazylibrarian.register_download_client(&asked).await).is_some(),
