@@ -264,6 +264,28 @@ async fn an_nzbhydra2_is_one_newznab_provider() {
 }
 
 #[tokio::test]
+async fn an_nzbhydra2_already_held_as_wanted_is_left_alone() {
+    let held = entry(
+        "NZBHydra2 (lemonfiber)",
+        "http://nzbhydra2:5076/api",
+        "the-hydra-key",
+    );
+    let mut routes = vec![("cmd=listNabProviders", listed(&held))];
+    routes.extend(switched("1"));
+    let (lazylibrarian, http) = answering(routes);
+    let hydra = AggregatorAt {
+        name: "NZBHydra2".to_owned(),
+        url: "http://nzbhydra2:5076".to_owned(),
+        protocol: Protocol("nzbhydra2".to_owned()),
+        key: "the-hydra-key".to_owned(),
+    };
+
+    assert!(lazylibrarian.add_aggregator(&hydra).await.is_ok());
+    assert!(lazylibrarian.pull().await.is_ok());
+    assert!(provider_commands(&http).is_empty());
+}
+
+#[tokio::test]
 async fn its_aggregators_are_those_handed_it_and_whether_each_came_with_a_key() {
     let held = [
         entry(
