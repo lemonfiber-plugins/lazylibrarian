@@ -1,0 +1,10 @@
+{
+  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "note": "LazyLibrarian carries no records to or from another curator, so this is unsupported.",
+  "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/records", "accept": "application/json"},
+  "response": {
+    "status": 500,
+    "headers": {"content-type": "application/problem+json"},
+    "json": {"detail": "LazyLibrarian carries no records to or from another curator", "type": "unsupported"}
+  }
+}

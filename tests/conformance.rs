@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use lemonfiber_contract::client::Witness;
-use lemonfiber_contract::conformance::{cases, Expect};
+use lemonfiber_contract::conformance::{filed, Expect};
 use lemonfiber_contract::{Contracted, Failure};
 use lemonfiber_ports::http::{Http, Request, Response, Unreachable};
 use serde_json::Value;
@@ -71,12 +71,29 @@ fn adapter() -> toml::Table {
         .unwrap_or_default()
 }
 
-fn pinned() -> String {
+fn fronted() -> toml::Table {
     let fronted = text(&adapter(), "fronts");
     services()
         .into_iter()
         .find(|one| text(one, "id") == fronted)
-        .map(|upstream| format!("{}@{}", text(&upstream, "image"), text(&upstream, "digest")))
+        .unwrap_or_default()
+}
+
+fn pinned() -> String {
+    let upstream = fronted();
+    format!("{}@{}", text(&upstream, "image"), text(&upstream, "digest"))
+}
+
+fn files() -> Vec<String> {
+    fronted()
+        .get("media_types")
+        .and_then(toml::Value::as_array)
+        .map(|types| {
+            types
+                .iter()
+                .filter_map(|one| one.as_str().map(str::to_owned))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -142,6 +159,7 @@ fn replayed(recording: &Value) -> Response {
 async fn every_case_of_every_contract_spoken_is_recorded_and_read_as_the_core_reads_it() {
     let pinned = pinned();
     let spoken = spoken();
+    let files = files();
     if adapter().is_empty() {
         assert!(!root().join("conformance").exists());
         return;
@@ -153,7 +171,24 @@ async fn every_case_of_every_contract_spoken_is_recorded_and_read_as_the_core_re
             continue;
         }
         let named = lemonfiber_contract::spoken(capability.name, capability.major);
-        for case in cases(&capability) {
+        let asked = filed(&capability, &files);
+        let held = std::fs::read_dir(root().join("conformance").join(&named))
+            .map(|entries| {
+                entries
+                    .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        faults.extend(
+            held.iter()
+                .filter(|name| {
+                    !asked
+                        .iter()
+                        .any(|case| **name == format!("{}.json", case.case))
+                })
+                .map(|name| format!("{named}/{name}: answers no case asked")),
+        );
+        for case in asked {
             let path = root()
                 .join("conformance")
                 .join(&named)
