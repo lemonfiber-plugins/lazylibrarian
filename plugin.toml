@@ -99,3 +99,13 @@ one, so the interface refuses a caller presenting nothing.
 """
 request = { method = "GET", path = "/home" }
 expect  = { status = 401 }
+
+[[ask]]
+service    = "lazylibrarian"
+capability = "download.usenet"
+native     = ["sabnzbd", "nzbget"]
+
+[[ask]]
+service    = "lazylibrarian"
+capability = "download.torrent"
+native     = ["qbittorrent"]

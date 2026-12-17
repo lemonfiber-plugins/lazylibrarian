@@ -1,10 +1,10 @@
 use lemonfiber_fixtures::http::Fake;
 use lemonfiber_ports::media::{Format, Kind, TitleKind};
 use lemonfiber_ports::service::{
-    AddPlan, Carried, Carrying as _, Catalogue as _, CatalogueEntry, Category, Credential,
-    CuratedTitle, CustomFormats as _, DownloadClient, Fulfilling as _, Identity, Importing as _,
-    Maintenance as _, MusicQuality as _, Pipeline as _, Protocol, QualityReleases as _,
-    Queues as _, Record, Recounting as _, RootFolder, TitleRequest,
+    AddPlan, Carried, Carrying as _, Catalogue as _, CatalogueEntry, CuratedTitle,
+    CustomFormats as _, Fulfilling as _, Identity, Importing as _, Maintenance as _,
+    MusicQuality as _, Pipeline as _, QualityReleases as _, Queues as _, Record, Recounting as _,
+    RootFolder, TitleRequest,
 };
 use lemonfiber_ports::Client as _;
 
@@ -12,27 +12,13 @@ use super::super::testing::{
     answering, lazylibrarian_in, said, sent, unsupported_for, KEY, VERSION,
 };
 use super::{
-    BOOKS_ALONE, NOT_RECOUNTED, NO_CLIENTS, NO_FOLDERS, NO_FORMATS, NO_HARDLINKS, NO_MUSIC,
+    BOOKS_ALONE, NOT_RECOUNTED, NO_CLIENT_TEST, NO_FOLDERS, NO_FORMATS, NO_HARDLINKS, NO_MUSIC,
     NO_NUMBERS, NO_PROFILES, NO_QUEUE, NO_RECORDS, NO_RELEASES, NO_UPGRADES,
 };
 
 const NONE_WANTED: &str = "[]";
 
 const ONE_WANTED: &str = r#"[{"BookID": "OL1W", "BookName": "Dune", "Status": "Wanted"}]"#;
-
-fn client() -> DownloadClient {
-    DownloadClient {
-        name: "SABnzbd".to_owned(),
-        host: "sabnzbd".to_owned(),
-        port: 8080,
-        protocol: Protocol("sabnzbd".to_owned()),
-        credential: Credential::ApiKey("the-client-key".to_owned()),
-        category: Category {
-            field: "category".to_owned(),
-            value: "books".to_owned(),
-        },
-    }
-}
 
 fn plan() -> AddPlan {
     AddPlan {
@@ -182,34 +168,14 @@ fn nothing_asked(said: Vec<(Option<String>, &str)>, http: &Fake) {
 }
 
 #[tokio::test]
-async fn its_download_clients_folders_and_profiles_are_unsupported() {
+async fn its_client_tests_folders_and_profiles_are_unsupported() {
     let http = Fake::silent();
     let lazylibrarian = lazylibrarian_in(&http);
     nothing_asked(
         vec![
             (
-                unsupported_for(lazylibrarian.register_download_client(&client()).await),
-                NO_CLIENTS,
-            ),
-            (
-                unsupported_for(lazylibrarian.update_download_client("1", &client()).await),
-                NO_CLIENTS,
-            ),
-            (
-                unsupported_for(lazylibrarian.set_client_field("1", "host", None).await),
-                NO_CLIENTS,
-            ),
-            (
-                unsupported_for(lazylibrarian.forget_download_client("1").await),
-                NO_CLIENTS,
-            ),
-            (
                 unsupported_for(lazylibrarian.test_download_clients().await),
-                NO_CLIENTS,
-            ),
-            (
-                unsupported_for(lazylibrarian.download_clients().await),
-                NO_CLIENTS,
+                NO_CLIENT_TEST,
             ),
             (
                 unsupported_for(

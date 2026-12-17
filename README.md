@@ -26,11 +26,19 @@ search says so too: an author by the id its metadata source gives where a book c
 one, by name where it does not. LazyLibrarian's default source, OpenLibrary, names no
 series, so series are looked up only where its source names them.
 
+LazyLibrarian holds one SABnzbd, one NZBGet and one qBittorrent, and lemonfiber sets them
+through the API's reading and writing of its configuration. A client spoken to as
+`sabnzbd`, with an API key, is set as its SABnzbd; one spoken to as `nzbget` or
+`qbittorrent`, with a username and password, as its NZBGet or its qBittorrent. Each
+answers by that name. Registering one writes its address, credential and lemonfiber's
+category and switches it on; forgetting one switches it off and clears its address and
+credential.
+
 What LazyLibrarian's API cannot do is answered unsupported rather than done another
-way: following an author or a series, removing a book, and everything of
-`library.curate` beyond who it is, whether it wants anything, the books it holds and
-how many search providers it has on. Its download clients and providers are set in its
-own web interface.
+way: following an author or a series, removing a book, testing a download client, and
+everything of `library.curate` beyond who it is, whether it wants anything, the books it
+holds, its download clients and how many search providers it has on. Its providers are
+set in its own web interface.
 
 ## What is here
 
