@@ -14,6 +14,7 @@ use serde::Deserialize;
 mod clients;
 mod collecting;
 mod curating;
+mod pulling;
 mod wire;
 
 /// What every failure is blamed on.
@@ -32,6 +33,7 @@ const READ_SETTING: &str = "readCFG";
 /// A client for one LazyLibrarian, presenting the key `held` supplies on every call.
 pub struct LazyLibrarian {
     endpoint: Endpoint,
+    http: Arc<dyn Http>,
     held: Arc<dyn Holding>,
 }
 
@@ -58,7 +60,8 @@ impl LazyLibrarian {
     #[must_use]
     pub fn new(http: Arc<dyn Http>, base: impl Into<String>, held: Arc<dyn Holding>) -> Self {
         Self {
-            endpoint: Endpoint::new(http, base, SERVICE),
+            endpoint: Endpoint::new(Arc::clone(&http), base, SERVICE),
+            http,
             held,
         }
     }

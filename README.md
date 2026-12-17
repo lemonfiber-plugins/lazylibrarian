@@ -7,8 +7,8 @@ curator. The bundle neither ships nor offers it: you install it from this reposi
 ## How lemonfiber carries it
 
 This repository holds LazyLibrarian's manifest, the configuration it starts from, and
-the adapter that speaks lemonfiber's `library.curate` and `books.curate` contracts in
-front of it: a Rust crate built on the core's adapter kit, into the image
+the adapter that speaks lemonfiber's `indexer.pull`, `library.curate` and `books.curate`
+contracts in front of it: a Rust crate built on the core's adapter kit, into the image
 `ghcr.io/lemonfiber-plugins/lazylibrarian`, published from every commit on `main` and
 from each tag the release train cuts.
 
@@ -34,11 +34,21 @@ answers by that name. Registering one writes its address, credential and lemonfi
 category and switches it on; forgetting one switches it off and clears its address and
 credential.
 
+LazyLibrarian searches the indexers of the Prowlarr or NZBHydra2 lemonfiber names to it,
+over `indexer.pull`. The adapter reads the Prowlarr's list of indexers, with that
+Prowlarr's key, and holds each one enabled there as a provider of LazyLibrarian's own,
+reached through the Prowlarr: a Newznab provider for a Usenet indexer where LazyLibrarian
+has a Usenet client switched on, a Torznab provider for a torrent indexer where it has a
+torrent client switched on. An NZBHydra2 is one Newznab provider. Each provider it adds
+is named for what it reads, ending `(lemonfiber via <Prowlarr> #<indexer>)` or
+`(lemonfiber)`, and only those are changed: reading again renames, moves or deletes each
+as the Prowlarr now holds its indexer, and leaves one the operator switched off switched
+off. Every other provider is the operator's.
+
 What LazyLibrarian's API cannot do is answered unsupported rather than done another
 way: following an author or a series, removing a book, testing a download client, and
 everything of `library.curate` beyond who it is, whether it wants anything, the books it
-holds, its download clients and how many search providers it has on. Its providers are
-set in its own web interface.
+holds, its download clients and how many search providers it has on.
 
 ## What is here
 

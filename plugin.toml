@@ -1,8 +1,8 @@
 #:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/1e71ce1541d36eb421895f972cabe5312c3cfde9/contract/plugin-manifest.schema.json
 # LazyLibrarian, which the bundle neither ships nor offers, standing in for Bindery as the
-# book curator. The adapter this repository builds speaks lemonfiber's library.curate and
-# books.curate contracts in front of it, through the API LazyLibrarian answers to the key
-# lemonfiber minted for it.
+# book curator. The adapter this repository builds speaks lemonfiber's indexer.pull,
+# library.curate and books.curate contracts in front of it, through the API LazyLibrarian
+# answers to the key lemonfiber minted for it.
 #
 # Contract: https://github.com/lemonfiber/spec/blob/main/20-architecture/contracts/plugin-manifest.md
 
@@ -45,10 +45,10 @@ digest      = "sha256:cb142dcd9d15789826717790f10d332c4e597ad9ce268a73440673a8e3
 tag         = "main-d40b6aab8c69"
 criticality = "core"
 reaches     = ""
-asks_for    = "Nothing beyond this machine. It answers lemonfiber's library.curate and books.curate contracts by calling LazyLibrarian, beside it, with the key lemonfiber minted for it."
+asks_for    = "Nothing beyond this machine. It answers lemonfiber's indexer.pull, library.curate and books.curate contracts by calling LazyLibrarian, beside it, with the key lemonfiber minted for it, and reads the list of indexers of the Prowlarr lemonfiber names to it, with that Prowlarr's key."
 config_path = "/config"
 listens     = 8080
-speaks      = ["library.curate@1", "books.curate@1.2"]
+speaks      = ["indexer.pull@1", "library.curate@1", "books.curate@1.2"]
 fronts      = "lazylibrarian"
 provides    = ["library.curate", "books.curate"]
 outside     = { "books.curate@1/lookup-answers" = "openlibrary.org" }
@@ -109,3 +109,13 @@ native     = ["sabnzbd", "nzbget"]
 service    = "lazylibrarian"
 capability = "download.torrent"
 native     = ["qbittorrent"]
+
+[[ask]]
+service    = "lazylibrarian"
+capability = "indexer.search"
+native     = ["servarr", "nzbhydra2"]
+
+[[ask]]
+service    = "lazylibrarian-adapter"
+capability = "indexer.search"
+native     = ["servarr"]

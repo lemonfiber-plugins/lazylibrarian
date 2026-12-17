@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use lemonfiber_adapter_kit::{Kit, Readiness};
 use lemonfiber_contract::adapter::{About, Release};
-use lemonfiber_contract::capabilities::{books, library};
+use lemonfiber_contract::capabilities::{books, indexer, library};
 
 use crate::lazylibrarian::LazyLibrarian;
 
@@ -28,6 +28,7 @@ include!(concat!(env!("OUT_DIR"), "/fronted.rs"));
 pub fn about() -> About {
     About {
         speaks: vec![
+            lemonfiber_contract::spoken(indexer::pull::CAPABILITY, indexer::pull::MAJOR),
             lemonfiber_contract::spoken(library::curate::CAPABILITY, library::curate::MAJOR),
             lemonfiber_contract::spoken_at(
                 books::curate::CAPABILITY,
@@ -54,6 +55,7 @@ pub fn kit(key: String, lazylibrarian: Arc<LazyLibrarian>) -> Kit {
     });
     Kit::new(key, about())
         .ready_when(ready)
+        .serving(indexer::pull::served(Arc::clone(&lazylibrarian)))
         .serving(library::curate::served(Arc::clone(&lazylibrarian)))
         .serving(books::curate::served(lazylibrarian))
 }

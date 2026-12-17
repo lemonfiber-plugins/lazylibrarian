@@ -23,6 +23,42 @@ const UNSET: &str = "";
 
 const SCHEMES: [&str; 2] = ["http://", "https://"];
 
+const USENET_GROUP: &str = "USENET";
+
+const TORRENT_GROUP: &str = "TORRENT";
+
+const SABNZBD_SWITCH: &str = "NZB_DOWNLOADER_SABNZBD";
+
+const NZBGET_SWITCH: &str = "NZB_DOWNLOADER_NZBGET";
+
+const QBITTORRENT_SWITCH: &str = "TOR_DOWNLOADER_QBITTORRENT";
+
+/// Every switch sending LazyLibrarian's Usenet downloads to a client of that kind.
+const USENET_SWITCHES: [&str; 4] = [
+    SABNZBD_SWITCH,
+    NZBGET_SWITCH,
+    "NZB_DOWNLOADER_SYNOLOGY",
+    "NZB_DOWNLOADER_BLACKHOLE",
+];
+
+/// Every switch sending LazyLibrarian's torrents to a client of that kind.
+const TORRENT_SWITCHES: [&str; 7] = [
+    "TOR_DOWNLOADER_BLACKHOLE",
+    "TOR_DOWNLOADER_UTORRENT",
+    "TOR_DOWNLOADER_RTORRENT",
+    QBITTORRENT_SWITCH,
+    "TOR_DOWNLOADER_TRANSMISSION",
+    "TOR_DOWNLOADER_SYNOLOGY",
+    "TOR_DOWNLOADER_DELUGE",
+];
+
+/// Whether LazyLibrarian holds a client switched on for Usenet downloads, and for torrents.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) struct Downloads {
+    pub(super) usenet: bool,
+    pub(super) torrent: bool,
+}
+
 /// One of the download clients LazyLibrarian's configuration holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Slot {
@@ -87,16 +123,16 @@ impl Slot {
     const fn switch(self) -> Setting {
         match self {
             Self::Sabnzbd => Setting {
-                group: "USENET",
-                name: "NZB_DOWNLOADER_SABNZBD",
+                group: USENET_GROUP,
+                name: SABNZBD_SWITCH,
             },
             Self::Nzbget => Setting {
-                group: "USENET",
-                name: "NZB_DOWNLOADER_NZBGET",
+                group: USENET_GROUP,
+                name: NZBGET_SWITCH,
             },
             Self::Qbittorrent => Setting {
-                group: "TORRENT",
-                name: "TOR_DOWNLOADER_QBITTORRENT",
+                group: TORRENT_GROUP,
+                name: QBITTORRENT_SWITCH,
             },
         }
     }
@@ -290,6 +326,28 @@ impl LazyLibrarian {
                 .map(|name| (slot.at(name), UNSET.to_owned())),
         );
         self.set(&unset).await
+    }
+
+    /// Whether any of `switches` in `group` is on.
+    async fn any_on(
+        &self,
+        group: &'static str,
+        switches: &[&'static str],
+    ) -> Result<bool, Failure> {
+        for name in switches {
+            if self.held(Setting { group, name }).await? == ON {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Which kinds of download LazyLibrarian holds a client switched on for.
+    pub(super) async fn downloads(&self) -> Result<Downloads, Failure> {
+        Ok(Downloads {
+            usenet: self.any_on(USENET_GROUP, &USENET_SWITCHES).await?,
+            torrent: self.any_on(TORRENT_GROUP, &TORRENT_SWITCHES).await?,
+        })
     }
 
     pub(super) async fn held_clients(&self) -> Result<Vec<RegisteredClient>, Failure> {
