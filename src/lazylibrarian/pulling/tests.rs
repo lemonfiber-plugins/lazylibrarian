@@ -1,7 +1,7 @@
 use lemonfiber_fixtures::http::Answer;
 use lemonfiber_ports::service::{AggregatorAt, KnownAggregator, Protocol, PullsIndexers as _};
 
-use super::super::testing::{answering, said, sent, unsupported_for, KEY};
+use super::super::testing::{answering, refusal, said, sent, unsupported_for, KEY};
 use super::{named, source_of, Source};
 
 const PROWLARR: &str = "http://prowlarr:9696";
@@ -237,6 +237,11 @@ async fn its_aggregators_are_where_its_own_providers_read_and_whether_each_holds
         ),
         entry("NZBHydra2 (lemonfiber)", "http://nzbhydra2:5076/api", "k"),
         entry("Mine", "http://elsewhere/api", "theirs"),
+        entry(
+            "Moved (lemonfiber via Prowlarr #5)",
+            "http://prowlarr:9696/5",
+            PROWLARR_KEY,
+        ),
     ]
     .join(",");
     let (lazylibrarian, _) = answering(vec![("cmd=listNabProviders", listed(&held))]);
@@ -306,4 +311,39 @@ fn only_a_name_it_gives_reads_as_its_own() {
     ] {
         assert_eq!(source_of(theirs), None, "{theirs}");
     }
+}
+
+#[tokio::test]
+async fn a_torrent_indexer_is_a_torznab_provider_where_it_holds_a_torrent_client() {
+    let (lazylibrarian, http) = answering(vec![
+        ("/api/v1/indexer", said(INDEXERS)),
+        ("cmd=listNabProviders", listed("")),
+        ("cmd=addProvider", said(ADDED)),
+        ("name=TOR_DOWNLOADER_QBITTORRENT&", said("[1]")),
+        ("cmd=readCFG", said("[0]")),
+    ]);
+
+    assert!(lazylibrarian.add_aggregator(&prowlarr()).await.is_ok());
+    assert_eq!(
+        provider_commands(&http),
+        [asked(
+            "addProvider",
+            &[
+                ("type", "torznab"),
+                ("name", "Books Torrents (lemonfiber via Prowlarr #2)"),
+                ("HOST", "http://prowlarr:9696/2/api"),
+                ("prov_apikey", PROWLARR_KEY),
+                ("enabled", "1"),
+            ]
+        )]
+    );
+}
+
+#[tokio::test]
+async fn providers_listed_in_another_shape_are_refused() {
+    let (lazylibrarian, _) = answering(vec![(
+        "cmd=listNabProviders",
+        said(r#"{"Success": true, "Data": "none", "Error": {"Code": 200, "Message": "OK"}}"#),
+    )]);
+    assert!(refusal(lazylibrarian.aggregators().await).is_some());
 }
