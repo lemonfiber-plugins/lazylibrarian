@@ -15,8 +15,11 @@ from each tag the release train cuts.
 LazyLibrarian starts from `config/lazylibrarian/config.ini`, written once when the
 plugin is installed: its API on, answering to the key lemonfiber minted; its web
 interface behind an account lemonfiber minted; its telemetry off; its books under
-`/data/media/books` and its audiobooks under `/data/media/audiobooks`; and one page of
-results to each metadata lookup. Nothing writes that file while LazyLibrarian runs.
+`/data/media/books` and its audiobooks under `/data/media/audiobooks`; one page of
+results to each metadata lookup; and `lazylibrarian:5299` as the address SABnzbd reaches
+it at. With that address set, LazyLibrarian fetches each NZB from the indexer itself and
+hands SABnzbd its own copy, so SABnzbd needs no way to the indexer. Nothing writes that
+file while LazyLibrarian runs.
 
 A book is asked for in one of LazyLibrarian's two libraries, named as a quality
 profile: 1 for eBook, 2 for AudioBook, each with its library's folder as its one root
