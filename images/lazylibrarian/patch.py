@@ -5,6 +5,7 @@ import pathlib
 import py_compile
 import sys
 
+ROOT = pathlib.Path("/app/lazylibrarian")
 DOWNLOADS = "lazylibrarian/downloadmethods.py"
 SABNZBD = "lazylibrarian/sabnzbd.py"
 WEB = "lazylibrarian/webStart.py"
@@ -116,7 +117,7 @@ CHANGES = (
 )
 
 
-def main(root: pathlib.Path) -> int:
+def main(root: pathlib.Path = ROOT) -> int:
     texts = {name: (root / name).read_text(encoding="utf-8") for name, _, _ in CHANGES}
     for name, old, new in CHANGES:
         found = texts[name].count(old)
@@ -131,4 +132,4 @@ def main(root: pathlib.Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(pathlib.Path(sys.argv[1])))
+    sys.exit(main())
