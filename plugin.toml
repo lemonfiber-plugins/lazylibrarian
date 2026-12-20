@@ -21,9 +21,10 @@ forms       = ["books", "auto", "full"]
 [[service]]
 id          = "lazylibrarian"
 name        = "LazyLibrarian"
-image       = "lscr.io/linuxserver/lazylibrarian"
-digest      = "sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d"
-tag         = "a0144759-ls420"
+image       = "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian"
+digest      = "sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe"
+tag         = "a0144759-ls420-96b888d319bb"
+built_on    = { image = "lscr.io/linuxserver/lazylibrarian", release = "a0144759-ls420" }
 port        = 5299
 bind        = "loopback"
 listens     = 5299
@@ -34,7 +35,7 @@ reaches     = "book and audiobook metadata providers"
 asks_for    = "Reads author, title and cover information for the books it watches for."
 config_path = "/config"
 takes_data  = true
-user_mode   = "puid-env"
+user_mode   = "uid"
 media_types = ["books"]
 
 [[service]]
