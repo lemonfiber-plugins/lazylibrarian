@@ -34,6 +34,18 @@ answers by that name. Registering one writes its address, credential and lemonfi
 category and switches it on; forgetting one switches it off and clears its address and
 credential.
 
+SABnzbd has no way to the indexer, so this repository also builds LazyLibrarian's own image
+under `images/lazylibrarian/`, as `ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian`:
+linuxserver.io's image at the release and digest its `Dockerfile` pins, with `patch.py`
+changing three of LazyLibrarian's files, started by `start.sh` as a user of its own rather
+than by linuxserver.io's init, which starts as root. Handing a book to SABnzbd, LazyLibrarian fetches
+the NZB from the indexer itself and uploads it with SABnzbd's `mode=addfile`, never handing
+over the indexer's address, and its web server serves no NZB. The build fails where a line
+the patch replaces is gone. A pull request changing `images/` builds it on both platforms;
+each commit on `main` changing it publishes it under `main-<commit>` and
+`<release>-<commit>`. Those changes are under the GNU General Public License, version 3 or
+later, as LazyLibrarian is (`images/lazylibrarian/NOTICE.md`).
+
 LazyLibrarian searches the indexers of the Prowlarr or NZBHydra2 lemonfiber names to it,
 over `indexer.pull`. The adapter reads the Prowlarr's list of indexers, with that
 Prowlarr's key, and holds each one enabled there as a provider of LazyLibrarian's own,
