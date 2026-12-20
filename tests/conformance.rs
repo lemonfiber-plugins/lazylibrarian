@@ -261,3 +261,24 @@ fn the_manifest_names_the_image_and_version_this_crate_publishes() {
         .unwrap_or_default();
     assert_eq!(version, env!("CARGO_PKG_VERSION"));
 }
+
+#[test]
+fn the_adapter_names_the_release_its_upstream_is_built_on_and_the_digest_its_recordings_were_taken_from(
+) {
+    let upstream = fronted();
+    let release = upstream
+        .get("built_on")
+        .and_then(toml::Value::as_table)
+        .map_or_else(
+            || text(&upstream, "tag"),
+            |built_on| text(built_on, "release"),
+        );
+    assert_eq!(
+        lazylibrarian_adapter::adapter::about()
+            .releases
+            .iter()
+            .map(|one| (one.version.clone(), one.digest.clone()))
+            .collect::<Vec<_>>(),
+        [(release, text(&upstream, "digest"))]
+    );
+}

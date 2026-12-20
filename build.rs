@@ -1,6 +1,7 @@
 //! The release and digest of the image the adapter fronts, read from `plugin.toml`, the
 //! one place they are pinned: the service an adapter service fronts, or the plugin's own
-//! where the manifest runs no adapter yet.
+//! where the manifest runs no adapter yet. Where that image is built on an upstream's, the
+//! release is the upstream release it is built on (`ARCH-R446`), and otherwise its tag.
 
 use std::error::Error;
 use std::path::Path;
@@ -38,15 +39,21 @@ fn main() -> Result<(), Box<dyn Error>> {
         .get("digest")
         .and_then(toml::Value::as_str)
         .ok_or_else(|| format!("plugin.toml pins no digest for {fronted}"))?;
-    let release = pinned
-        .get("tag")
-        .and_then(toml::Value::as_str)
-        .ok_or_else(|| format!("plugin.toml tags no release for {fronted}"))?;
+    let release = match pinned.get("built_on") {
+        Some(built_on) => built_on
+            .get("release")
+            .and_then(toml::Value::as_str)
+            .ok_or_else(|| format!("plugin.toml names no release {fronted} is built on"))?,
+        None => pinned
+            .get("tag")
+            .and_then(toml::Value::as_str)
+            .ok_or_else(|| format!("plugin.toml tags no release for {fronted}"))?,
+    };
     let out = std::env::var("OUT_DIR")?;
     std::fs::write(
         Path::new(&out).join(WRITTEN),
         format!(
-            "/// The release of the image the adapter fronts, as `plugin.toml` tags it.\npub const RELEASE: &str = {release:?};\n\n/// The digest of the image that release's recordings were taken from, as `plugin.toml` pins it.\npub const DIGEST: &str = {digest:?};\n"
+            "/// The LazyLibrarian release the adapter supports, as `plugin.toml` names it.\npub const RELEASE: &str = {release:?};\n\n/// The digest of the image that release's recordings were taken from, as `plugin.toml` pins it.\npub const DIGEST: &str = {digest:?};\n"
         ),
     )?;
     Ok(())
