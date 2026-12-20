@@ -1,5 +1,6 @@
-# Move each upstream image plugin.toml runs to the newest release of its major, one
-# rolling pull request per image, through spec's reusable `upstream-pins` (REPO-R98).
+# Move each upstream image plugin.toml runs, and the one each images/<service>/Dockerfile
+# is built on, to the newest release of its major, one rolling pull request each, through
+# spec's reusable `upstream-pins` (REPO-R98, REPO-R114).
 name: upstream-pins
 on:
   schedule:
@@ -15,6 +16,6 @@ jobs:
   pins:
     permissions:
       contents: read
-    uses: lemonfiber/spec/.github/workflows/upstream-pins.yml@f0bd44bfc607e1cb3ae9db73921cbb7b8d3faed9 # v1.0.211
+    uses: lemonfiber/spec/.github/workflows/upstream-pins.yml@9c5742b476f8dfe3c100032bdec0f6b7dacb9576 # v1.0.213
     secrets:
       RELEASE_APP_KEY: ${{ secrets.RELEASE_APP_KEY }}
