@@ -43,7 +43,9 @@ the NZB from the indexer itself and uploads it with SABnzbd's `mode=addfile`, ne
 over the indexer's address, and its web server serves no NZB. The build fails where a line
 the patch replaces is gone. A pull request changing `images/` builds it on both platforms;
 each commit on `main` changing it publishes it under `main-<commit>` and
-`<release>-<commit>`. Those changes are under the GNU General Public License, version 3 or
+`<release>-<commit>`. `plugin.toml` runs that image, as the user lemonfiber gives the
+service (`user_mode = "uid"`), and names linuxserver.io's release it is built on in
+`built_on`. Those changes are under the GNU General Public License, version 3 or
 later, as LazyLibrarian is (`images/lazylibrarian/NOTICE.md`).
 
 LazyLibrarian searches the indexers of the Prowlarr or NZBHydra2 lemonfiber names to it,

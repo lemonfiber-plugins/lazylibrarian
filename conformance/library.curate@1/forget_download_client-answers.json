@@ -1,5 +1,5 @@
 {
-  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
   "note": "An id LazyLibrarian holds no client by: nothing is switched off, and it answers that it holds none by it.",
   "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/forget_download_client", "accept": "application/json"},
   "response": {

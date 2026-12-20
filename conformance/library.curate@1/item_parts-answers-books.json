@@ -1,5 +1,5 @@
 {
-  "recorded_from": "lscr.io/linuxserver/lazylibrarian@sha256:11732d72ca88945bb80e8974efa994e216c090fd9f38580975bfea301b04cd5d",
+  "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
   "note": "LazyLibrarian names each book by its metadata source's id, which is no number the contract asks by, so this is unsupported.",
   "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/item_parts", "accept": "application/json"},
   "response": {
