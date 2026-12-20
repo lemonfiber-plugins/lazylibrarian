@@ -37,7 +37,8 @@ credential.
 SABnzbd has no way to the indexer, so this repository also builds LazyLibrarian's own image
 under `images/lazylibrarian/`, as `ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian`:
 linuxserver.io's image at the release and digest its `Dockerfile` pins, with `patch.py`
-changing three of LazyLibrarian's files. Handing a book to SABnzbd, LazyLibrarian fetches
+changing three of LazyLibrarian's files, started by `start.sh` as a user of its own rather
+than by linuxserver.io's init, which starts as root. Handing a book to SABnzbd, LazyLibrarian fetches
 the NZB from the indexer itself and uploads it with SABnzbd's `mode=addfile`, never handing
 over the indexer's address, and its web server serves no NZB. The build fails where a line
 the patch replaces is gone. A pull request changing `images/` builds it on both platforms;
