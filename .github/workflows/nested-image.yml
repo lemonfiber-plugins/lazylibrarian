@@ -21,4 +21,4 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: lemonfiber/spec/.github/workflows/nested-image.yml@f0bd44bfc607e1cb3ae9db73921cbb7b8d3faed9 # v1.0.211
+    uses: lemonfiber/spec/.github/workflows/nested-image.yml@9c5742b476f8dfe3c100032bdec0f6b7dacb9576 # v1.0.213
