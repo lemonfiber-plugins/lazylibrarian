@@ -15,11 +15,8 @@ from each tag the release train cuts.
 LazyLibrarian starts from `config/lazylibrarian/config.ini`, written once when the
 plugin is installed: its API on, answering to the key lemonfiber minted; its web
 interface behind an account lemonfiber minted; its telemetry off; its books under
-`/data/media/books` and its audiobooks under `/data/media/audiobooks`; one page of
-results to each metadata lookup; and `lazylibrarian:5299` as the address SABnzbd reaches
-it at. With that address set, LazyLibrarian fetches each NZB from the indexer itself and
-hands SABnzbd its own copy, so SABnzbd needs no way to the indexer. Nothing writes that
-file while LazyLibrarian runs.
+`/data/media/books` and its audiobooks under `/data/media/audiobooks`; and one page of
+results to each metadata lookup. Nothing writes that file while LazyLibrarian runs.
 
 A book is asked for in one of LazyLibrarian's two libraries, named as a quality
 profile: 1 for eBook, 2 for AudioBook, each with its library's folder as its one root
@@ -36,6 +33,17 @@ through the API's reading and writing of its configuration. A client spoken to a
 answers by that name. Registering one writes its address, credential and lemonfiber's
 category and switches it on; forgetting one switches it off and clears its address and
 credential.
+
+SABnzbd has no way to the indexer, so this repository also builds LazyLibrarian's own image
+under `images/lazylibrarian/`, as `ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian`:
+linuxserver.io's image at the release and digest its `Dockerfile` pins, with `patch.py`
+changing three of LazyLibrarian's files. Handing a book to SABnzbd, LazyLibrarian fetches
+the NZB from the indexer itself and uploads it with SABnzbd's `mode=addfile`, never handing
+over the indexer's address, and its web server serves no NZB. The build fails where a line
+the patch replaces is gone. A pull request changing `images/` builds it on both platforms;
+each commit on `main` changing it publishes it under `main-<commit>` and
+`<release>-<commit>`. Those changes are under the GNU General Public License, version 3 or
+later, as LazyLibrarian is (`images/lazylibrarian/NOTICE.md`).
 
 LazyLibrarian searches the indexers of the Prowlarr or NZBHydra2 lemonfiber names to it,
 over `indexer.pull`. The adapter reads the Prowlarr's list of indexers, with that
