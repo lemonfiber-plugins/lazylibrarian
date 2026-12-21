@@ -89,10 +89,11 @@ The plugin verdict is one job of spec's
 workflow: the manifest as the lemonfiber `targets.toml` names reads it, every proof
 against its recording, and every pinned digest. `rust.yml` holds the adapter to its
 format, lints, tests, every line covered and its dependency policy. This repository
-holds no Python of its own. `just ci` runs the gates that need nothing but this tree.
+holds no Python of its own but `images/lazylibrarian/patch.py`, which the image's build runs. `just ci` runs the gates that need nothing but this tree.
 
 ## Licence
 
 The adapter and the data in this repository are under the licence in `LICENSE`.
-LazyLibrarian itself is under the GNU General Public License v3.0 and is not distributed
-here: this repository names an image, it does not contain one.
+LazyLibrarian itself is under the GNU General Public License v3.0. This repository holds
+none of LazyLibrarian's source: `images/lazylibrarian/` holds the changes its own image makes
+to linuxserver.io's, under the same licence (`images/lazylibrarian/LICENSE`).
