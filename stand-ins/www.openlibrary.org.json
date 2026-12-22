@@ -1,0 +1,15 @@
+{
+  "port": 443,
+  "tls": true,
+  "headers": {
+    "Location": "http://openlibrary.org/search.json?q=conformance+"
+  },
+  "answers": [
+    {
+      "method": "GET",
+      "path": "/search.json",
+      "query": "q=conformance+",
+      "status": 301
+    }
+  ]
+}

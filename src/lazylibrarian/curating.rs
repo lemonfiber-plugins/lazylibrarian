@@ -1,22 +1,22 @@
 //! `library.curate` as LazyLibrarian answers it: who it is, whether it wants anything, the
-//! books it holds, and how many search providers it searches; and every operation its API
-//! has no equivalent for, answered unsupported.
+//! books it holds and what became of each, a search for one, and how many search providers
+//! it searches; and every operation its API has no equivalent for, answered unsupported.
 
 use async_trait::async_trait;
 use lemonfiber_ports::media::{Format, Kind, TitleKind};
 use lemonfiber_ports::service::{
-    AddPlan, Added, Carried, Carrying, Catalogue, CatalogueEntry, ClientProbe, CuratedTitle,
-    CustomFormats, CutoffUnmet, DownloadClient, Downloading, Failure, FoundItem, Fulfilling,
-    Grabbed, Heard, Identity, Importing, ItemPart, Maintenance, Matched, MusicQuality, Pipeline,
-    QualityProfile, QualityReleases, Queue, QueueItem, Queues, Record, Recounting,
-    RegisteredClient, RegisteredFolder, ReleaseProbe, RootFolder, Scored, StuckItem, TitleRequest,
-    TraceEvent,
+    AddPlan, Added, Carried, Carrying, Catalogue, CatalogueEntry, Clearing, ClientProbe,
+    CuratedFile, CuratedTitle, CuratorId, CustomFormats, CutoffUnmet, DeletedFile, DownloadClient,
+    Downloading, Failure, FoundItem, Fulfilling, Grabbed, Heard, Identity, Importing, ItemPart,
+    Maintenance, Matched, MusicQuality, Pipeline, QualityProfile, QualityReleases, Queue,
+    QueueItem, Queues, Record, Recounting, RegisteredClient, RegisteredFolder, ReleaseProbe,
+    RootFolder, Scored, StuckItem, TitleRequest, TraceEvent,
 };
 use lemonfiber_ports::Client;
 use serde_json::Value;
 
 use super::wire::Held;
-use super::{unsupported, LazyLibrarian};
+use super::{tracing, unsupported, LazyLibrarian};
 use crate::adapter::UPSTREAM;
 
 pub(super) const BOOKS: &str = "getAllBooks";
@@ -58,8 +58,13 @@ const NO_RELEASES: &str = "LazyLibrarian's API answers no release it would grab"
 
 const NOT_RECOUNTED: &str = "LazyLibrarian posts nothing it does to an address";
 
-const NO_NUMBERS: &str =
-    "LazyLibrarian names each book by its metadata source's id, which is no number this asks by";
+const NO_SIZES: &str =
+    "LazyLibrarian's API tells how far along a download is, never how many bytes are left of it";
+
+const NO_UNQUEUE: &str = "LazyLibrarian's API takes no download out of its download client";
+
+const NO_REGRAB: &str =
+    "LazyLibrarian's API snatches no release it is handed, only one it picks itself";
 
 impl LazyLibrarian {
     pub(super) async fn shelf(&self, fields: &[(&str, &str)]) -> Result<Vec<Held>, Failure> {
@@ -93,7 +98,9 @@ fn books_alone(kind: TitleKind) -> Result<(), Failure> {
 fn curated(held: Held) -> CuratedTitle {
     CuratedTitle {
         reference: NUMBERED_TITLE,
-        id: None,
+        id: Some(held.book_id.as_str())
+            .filter(|id| !id.is_empty())
+            .map(CuratorId::from),
         year: held.year().map(u32::from),
         monitored: held.asked(),
         files: held.files(),
@@ -262,33 +269,58 @@ impl MusicQuality for LazyLibrarian {
 
 #[async_trait]
 impl Pipeline for LazyLibrarian {
-    async fn library(&self, _kind: TitleKind) -> Result<Vec<FoundItem>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn library(&self, kind: TitleKind) -> Result<Vec<FoundItem>, Failure> {
+        books_alone(kind)?;
+        self.books().await
     }
 
-    async fn find_items(&self, _kind: TitleKind, _term: &str) -> Result<Vec<FoundItem>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn find_items(&self, kind: TitleKind, term: &str) -> Result<Vec<FoundItem>, Failure> {
+        let needle = term.to_lowercase();
+        Ok(self
+            .library(kind)
+            .await?
+            .into_iter()
+            .filter(|book| book.title.to_lowercase().contains(&needle))
+            .collect())
     }
 
-    async fn item_history(&self, _kind: TitleKind, _id: i64) -> Result<Vec<TraceEvent>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn item_history(
+        &self,
+        kind: TitleKind,
+        id: &CuratorId,
+    ) -> Result<Vec<TraceEvent>, Failure> {
+        books_alone(kind)?;
+        Ok(self
+            .snatches_of(id)
+            .await?
+            .iter()
+            .flat_map(tracing::events)
+            .collect())
     }
 
-    async fn item_queue(&self, _kind: TitleKind, _id: i64) -> Result<Vec<QueueItem>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn item_queue(&self, kind: TitleKind, id: &CuratorId) -> Result<Vec<QueueItem>, Failure> {
+        books_alone(kind)?;
+        Ok(self
+            .snatches_of(id)
+            .await?
+            .iter()
+            .filter_map(tracing::queued)
+            .collect())
     }
 
     async fn item_parts(
         &self,
-        _kind: TitleKind,
-        _id: i64,
+        kind: TitleKind,
+        _id: &CuratorId,
         _season: Option<u32>,
     ) -> Result<Vec<ItemPart>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+        books_alone(kind)?;
+        Ok(Vec::new())
     }
 
-    async fn stuck_items(&self, _kind: TitleKind) -> Result<Vec<StuckItem>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn stuck_items(&self, kind: TitleKind) -> Result<Vec<StuckItem>, Failure> {
+        books_alone(kind)?;
+        self.stuck().await
     }
 }
 
@@ -307,7 +339,11 @@ impl Fulfilling for LazyLibrarian {
         Ok(self.shelf(&[]).await?.into_iter().map(curated).collect())
     }
 
-    async fn held_title(&self, _kind: Kind, _id: i64) -> Result<Option<CuratedTitle>, Failure> {
+    async fn held_title(
+        &self,
+        _kind: Kind,
+        _id: &CuratorId,
+    ) -> Result<Option<CuratedTitle>, Failure> {
         Err(unsupported(BOOKS_ALONE))
     }
 
@@ -315,29 +351,51 @@ impl Fulfilling for LazyLibrarian {
         Err(unsupported(BOOKS_ALONE))
     }
 
-    async fn search(&self, _kind: TitleKind, _id: i64) -> Result<(), Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn search(&self, kind: TitleKind, id: &CuratorId) -> Result<(), Failure> {
+        books_alone(kind)?;
+        self.searched(&[("id", id.as_str())]).await
     }
 
-    async fn remove(&self, _kind: Kind, _id: i64) -> Result<(), Failure> {
+    async fn remove(&self, _kind: Kind, _id: &CuratorId) -> Result<(), Failure> {
         Err(unsupported(BOOKS_ALONE))
     }
 
     async fn downloading(&self, _kind: TitleKind) -> Result<Vec<Downloading>, Failure> {
-        Err(unsupported(NO_NUMBERS))
+        Err(unsupported(NO_SIZES))
     }
 
     async fn unqueue(
         &self,
         _kind: TitleKind,
-        _id: i64,
+        _id: &CuratorId,
         _blocklist: bool,
     ) -> Result<String, Failure> {
-        Err(unsupported(NO_NUMBERS))
+        Err(unsupported(NO_UNQUEUE))
     }
 
-    async fn grab(&self, _kind: TitleKind, _id: i64, _release: &str) -> Result<Grabbed, Failure> {
-        Err(unsupported(NO_NUMBERS))
+    async fn grab(
+        &self,
+        _kind: TitleKind,
+        _id: &CuratorId,
+        _release: &str,
+    ) -> Result<Grabbed, Failure> {
+        Err(unsupported(NO_REGRAB))
+    }
+}
+
+#[async_trait]
+impl Clearing for LazyLibrarian {
+    async fn files(&self, _kind: Kind, _id: &CuratorId) -> Result<Vec<CuratedFile>, Failure> {
+        Err(unsupported(BOOKS_ALONE))
+    }
+
+    async fn delete_files(
+        &self,
+        _kind: Kind,
+        _id: &CuratorId,
+        _files: &[CuratorId],
+    ) -> Result<Vec<DeletedFile>, Failure> {
+        Err(unsupported(BOOKS_ALONE))
     }
 }
 

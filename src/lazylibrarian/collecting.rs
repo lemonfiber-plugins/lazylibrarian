@@ -205,12 +205,20 @@ impl LazyLibrarian {
         let asked = [("id", reference.id.as_str()), ("type", library.named)];
         self.done(QUEUE, &asked).await?;
         if ask.search {
-            let said = self.text(SEARCH, &asked, None).await?;
-            if said != DONE && said != NO_SEARCH_METHOD {
-                return Err(self.endpoint.refused(&said));
-            }
+            self.searched(&asked).await?;
         }
         Ok(())
+    }
+
+    /// Ask LazyLibrarian to search for the book `asked` names, which it does wherever it
+    /// holds a way to search.
+    pub(super) async fn searched(&self, asked: &[(&str, &str)]) -> Result<(), Failure> {
+        let said = self.text(SEARCH, asked, None).await?;
+        if said == DONE || said == NO_SEARCH_METHOD {
+            Ok(())
+        } else {
+            Err(self.endpoint.refused(&said))
+        }
     }
 }
 

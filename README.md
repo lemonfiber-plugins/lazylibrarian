@@ -65,7 +65,14 @@ aggregators again, which the next seed does.
 What LazyLibrarian's API cannot do is answered unsupported rather than done another
 way: following an author or a series, removing a book, testing a download client, and
 everything of `library.curate` beyond who it is, whether it wants anything, the books it
-holds, its download clients and how many search providers it has on.
+holds, what its history says became of each, a search for one, its download clients and
+how many search providers it has on.
+
+The trace follows a book by the id LazyLibrarian holds it by, its metadata source's.
+Each release its history holds for that book was sent to the download client; one
+LazyLibrarian filed is imported, and one the download client failed is a failed download,
+stuck until LazyLibrarian gives up on it. LazyLibrarian writes when each happened in its
+own clock with no time zone, so the trace names no time for it.
 
 ## What is here
 
@@ -76,6 +83,7 @@ holds, its download clients and how many search providers it has on.
 | `Cargo.toml`, `src/` | The adapter, built on `lemonfiber-adapter-kit` |
 | `Dockerfile` | The adapter's image |
 | `recordings/` | What the pinned LazyLibrarian answered each proof |
+| `stand-ins/` | What answers, while LazyLibrarian is recorded, in place of each host outside the stack it reaches |
 | `conformance/library.curate@1/` | The adapter's answer to each conformance case, in front of the pinned LazyLibrarian |
 | `conformance/books.curate@1/` | The adapter's answer to each conformance case, in front of the pinned LazyLibrarian |
 | `targets.toml` | The lemonfiber its checks run against, and the core the adapter is built on |

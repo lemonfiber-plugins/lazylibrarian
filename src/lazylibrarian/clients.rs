@@ -261,6 +261,7 @@ impl LazyLibrarian {
                 field: CATEGORY.to_owned(),
                 value: self.held(slot.category()).await?,
             }),
+            completed: None,
         }))
     }
 

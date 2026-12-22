@@ -54,7 +54,7 @@ fn it_speaks_both_curating_contracts_and_indexer_pull_and_names_the_release_its_
     let said = about();
     assert_eq!(
         said.speaks,
-        ["indexer.pull@1", "library.curate@1", "books.curate@1.2"]
+        ["indexer.pull@1", "library.curate@1.11", "books.curate@1.2"]
     );
     assert_eq!(said.upstream, UPSTREAM);
     assert_eq!(
