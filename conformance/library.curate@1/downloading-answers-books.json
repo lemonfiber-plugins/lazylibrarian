@@ -5,6 +5,6 @@
   "response": {
     "status": 500,
     "headers": {"content-type": "application/problem+json"},
-    "json": {"detail": "LazyLibrarian names each book by its metadata source's id, which is no number this asks by", "type": "unsupported"}
+    "json": {"detail": "LazyLibrarian's API tells how far along a download is, never how many bytes are left of it", "type": "unsupported"}
   }
 }
