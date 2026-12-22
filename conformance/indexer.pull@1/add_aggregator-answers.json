@@ -1,10 +1,10 @@
 {
   "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
-  "note": "The aggregator the case names, in the servarr API with its key. The adapter reads Prowlarr's indexer list itself, and the stand-in answers only from LazyLibrarian's container, so the adapter finds it not answering, adds no provider and keeps nothing as handed.",
+  "note": "The aggregator the case names, in the servarr API with its key. The adapter reads that aggregator's indexer list itself, which holds none, so it adds no provider and keeps the aggregator as handed.",
   "request": {"method": "POST", "path": "/lemonfiber/indexer.pull/v1/add_aggregator", "accept": "application/json"},
   "response": {
-    "status": 503,
-    "headers": {"content-type": "application/problem+json"},
-    "json": {"detail": "prowlarr is not answering", "type": "unavailable"}
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body_starts_with": "null"
   }
 }

@@ -1,10 +1,10 @@
 {
   "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
-  "note": "LazyLibrarian names each book by its metadata source's id, which is no number the contract asks by, so this is unsupported.",
+  "note": "LazyLibrarian's API takes no download out of its download client, so this is unsupported.",
   "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/unqueue", "accept": "application/json"},
   "response": {
     "status": 500,
     "headers": {"content-type": "application/problem+json"},
-    "json": {"detail": "LazyLibrarian names each book by its metadata source's id, which is no number this asks by", "type": "unsupported"}
+    "json": {"detail": "LazyLibrarian's API takes no download out of its download client", "type": "unsupported"}
   }
 }

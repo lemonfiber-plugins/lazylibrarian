@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/1e71ce1541d36eb421895f972cabe5312c3cfde9/contract/plugin-manifest.schema.json
+#:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/5df8e690ab55efdf8cd7d434c245a3c62ec8ef8a/contract/plugin-manifest.schema.json
 # LazyLibrarian, which the bundle neither ships nor offers, standing in for Bindery as the
 # book curator. The adapter this repository builds speaks lemonfiber's indexer.pull,
 # library.curate and books.curate contracts in front of it, through the API LazyLibrarian
@@ -31,7 +31,9 @@ listens     = 5299
 health      = { kind = "http", path = "/api", timeout_s = 90 }
 criticality = "core"
 memory_mib  = 300
-reaches     = "book and audiobook metadata providers"
+stand_ins   = { "www.openlibrary.org" = "stand-ins/www.openlibrary.org.json", "openlibrary.org" = "stand-ins/openlibrary.org.json", "gitlab.com" = "stand-ins/gitlab.com.json", "lazylibrarian.gitlab.io" = "stand-ins/lazylibrarian.gitlab.io.json", "www.howsmyssl.com" = "stand-ins/www.howsmyssl.com.json", "bootswatch.com" = "stand-ins/bootswatch.com.json" }
+trusts      = "/lsiopy/lib/python3.14/site-packages/certifi/cacert.pem"
+reaches     = "book and audiobook metadata providers; GitLab for its update check; Bootswatch for its web interface's themes; and How's My SSL, to check its own TLS, each time it starts"
 asks_for    = "Reads author, title and cover information for the books it watches for."
 config_path = "/config"
 takes_data  = true
@@ -49,10 +51,9 @@ reaches     = ""
 asks_for    = "Nothing beyond this machine. It answers lemonfiber's indexer.pull, library.curate and books.curate contracts by calling LazyLibrarian, beside it, with the key lemonfiber minted for it, and reads the list of indexers of the Prowlarr lemonfiber names to it, with that Prowlarr's key."
 config_path = "/config"
 listens     = 8080
-speaks      = ["indexer.pull@1", "library.curate@1", "books.curate@1.2"]
+speaks      = ["indexer.pull@1", "library.curate@1.11", "books.curate@1.2"]
 fronts      = "lazylibrarian"
 provides    = ["library.curate", "books.curate"]
-outside     = { "books.curate@1/lookup-answers" = "openlibrary.org" }
 upstream    = { api_key = { secret = "api-key" } }
 
 [[secret]]

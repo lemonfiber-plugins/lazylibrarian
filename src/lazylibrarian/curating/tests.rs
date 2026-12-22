@@ -1,10 +1,10 @@
 use lemonfiber_fixtures::http::Fake;
 use lemonfiber_ports::media::{Format, Kind, TitleKind};
 use lemonfiber_ports::service::{
-    AddPlan, Carried, Carrying as _, Catalogue as _, CatalogueEntry, CuratedTitle,
-    CustomFormats as _, Fulfilling as _, Identity, Importing as _, Maintenance as _,
-    MusicQuality as _, Pipeline as _, QualityReleases as _, Queues as _, Record, Recounting as _,
-    RootFolder, TitleRequest,
+    AddPlan, Carried, Carrying as _, Catalogue as _, CatalogueEntry, Clearing as _, CuratedTitle,
+    CuratorId, CustomFormats as _, Fulfilling as _, Identity, Importing as _, Maintenance as _,
+    MusicQuality as _, QualityReleases as _, Queues as _, Record, Recounting as _, RootFolder,
+    TitleRequest,
 };
 use lemonfiber_ports::Client as _;
 
@@ -13,7 +13,7 @@ use super::super::testing::{
 };
 use super::{
     BOOKS_ALONE, NOT_RECOUNTED, NO_CLIENT_TEST, NO_FOLDERS, NO_FORMATS, NO_HARDLINKS, NO_MUSIC,
-    NO_NUMBERS, NO_PROFILES, NO_QUEUE, NO_RECORDS, NO_RELEASES, NO_UPGRADES,
+    NO_PROFILES, NO_QUEUE, NO_RECORDS, NO_REGRAB, NO_RELEASES, NO_SIZES, NO_UNQUEUE, NO_UPGRADES,
 };
 
 const NONE_WANTED: &str = "[]";
@@ -106,7 +106,8 @@ async fn its_books_are_its_titles_and_no_other_kind_is() {
             r#"[{"BookID": "OL1W", "BookName": "Dune", "BookDate": "1965-08-01",
                  "Status": "Open", "AudioStatus": "Snatched",
                  "BookLibrary": "2026-12-15 10:00:00", "AudioLibrary": null},
-                {"BookID": "OL2W", "BookName": "Emma", "Status": "Skipped"}]"#,
+                {"BookID": "OL2W", "BookName": "Emma", "Status": "Skipped"},
+                {"BookID": "", "BookName": "Nameless", "Status": "Skipped"}]"#,
         ),
     )]);
     assert_eq!(
@@ -114,7 +115,7 @@ async fn its_books_are_its_titles_and_no_other_kind_is() {
         Some(vec![
             CuratedTitle {
                 reference: 0,
-                id: None,
+                id: Some(CuratorId::from("OL1W")),
                 title: "Dune".to_owned(),
                 year: Some(1965),
                 monitored: true,
@@ -123,8 +124,17 @@ async fn its_books_are_its_titles_and_no_other_kind_is() {
             },
             CuratedTitle {
                 reference: 0,
-                id: None,
+                id: Some(CuratorId::from("OL2W")),
                 title: "Emma".to_owned(),
+                year: None,
+                monitored: false,
+                files: 0,
+                seasons: Vec::new(),
+            },
+            CuratedTitle {
+                reference: 0,
+                id: None,
+                title: "Nameless".to_owned(),
                 year: None,
                 monitored: false,
                 files: 0,
@@ -283,42 +293,19 @@ async fn hard_links_records_its_queue_releases_and_music_are_unsupported() {
 }
 
 #[tokio::test]
-async fn every_operation_on_a_numbered_title_and_its_events_are_unsupported() {
+async fn every_title_of_a_kind_of_video_its_files_downloads_and_events_are_unsupported() {
     let http = Fake::silent();
     let lazylibrarian = lazylibrarian_in(&http);
     let books = TitleKind::Books;
+    let id = CuratorId::from("OL1W");
     nothing_asked(
         vec![
-            (
-                unsupported_for(lazylibrarian.library(books).await),
-                NO_NUMBERS,
-            ),
-            (
-                unsupported_for(lazylibrarian.find_items(books, "Dune").await),
-                NO_NUMBERS,
-            ),
-            (
-                unsupported_for(lazylibrarian.item_history(books, 1).await),
-                NO_NUMBERS,
-            ),
-            (
-                unsupported_for(lazylibrarian.item_queue(books, 1).await),
-                NO_NUMBERS,
-            ),
-            (
-                unsupported_for(lazylibrarian.item_parts(books, 1, None).await),
-                NO_NUMBERS,
-            ),
-            (
-                unsupported_for(lazylibrarian.stuck_items(books).await),
-                NO_NUMBERS,
-            ),
             (
                 unsupported_for(lazylibrarian.catalogued(Kind::Tv, 1).await),
                 BOOKS_ALONE,
             ),
             (
-                unsupported_for(lazylibrarian.held_title(Kind::Tv, 1).await),
+                unsupported_for(lazylibrarian.held_title(Kind::Tv, &id).await),
                 BOOKS_ALONE,
             ),
             (
@@ -326,24 +313,32 @@ async fn every_operation_on_a_numbered_title_and_its_events_are_unsupported() {
                 BOOKS_ALONE,
             ),
             (
-                unsupported_for(lazylibrarian.search(books, 1).await),
-                NO_NUMBERS,
+                unsupported_for(lazylibrarian.remove(Kind::Tv, &id).await),
+                BOOKS_ALONE,
             ),
             (
-                unsupported_for(lazylibrarian.remove(Kind::Tv, 1).await),
+                unsupported_for(lazylibrarian.files(Kind::Movies, &id).await),
+                BOOKS_ALONE,
+            ),
+            (
+                unsupported_for(
+                    lazylibrarian
+                        .delete_files(Kind::Movies, &id, &[CuratorId::from("1")])
+                        .await,
+                ),
                 BOOKS_ALONE,
             ),
             (
                 unsupported_for(lazylibrarian.downloading(books).await),
-                NO_NUMBERS,
+                NO_SIZES,
             ),
             (
-                unsupported_for(lazylibrarian.unqueue(books, 1, true).await),
-                NO_NUMBERS,
+                unsupported_for(lazylibrarian.unqueue(books, &id, true).await),
+                NO_UNQUEUE,
             ),
             (
-                unsupported_for(lazylibrarian.grab(books, 1, "Dune.epub").await),
-                NO_NUMBERS,
+                unsupported_for(lazylibrarian.grab(books, &id, "Dune.epub").await),
+                NO_REGRAB,
             ),
             (
                 unsupported_for(lazylibrarian.events(None, None, None, None).await),

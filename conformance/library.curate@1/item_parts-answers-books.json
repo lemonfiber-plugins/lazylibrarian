@@ -1,10 +1,10 @@
 {
   "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
-  "note": "LazyLibrarian names each book by its metadata source's id, which is no number the contract asks by, so this is unsupported.",
+  "note": "A book is one part, so it has none.",
   "request": {"method": "POST", "path": "/lemonfiber/library.curate/v1/item_parts", "accept": "application/json"},
   "response": {
-    "status": 500,
-    "headers": {"content-type": "application/problem+json"},
-    "json": {"detail": "LazyLibrarian names each book by its metadata source's id, which is no number this asks by", "type": "unsupported"}
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": []
   }
 }

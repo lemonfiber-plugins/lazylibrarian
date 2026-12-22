@@ -17,6 +17,7 @@ fn client(protocol: &str, credential: Credential) -> DownloadClient {
             field: "category".to_owned(),
             value: "books".to_owned(),
         },
+        completed: None,
     }
 }
 
@@ -148,6 +149,7 @@ async fn every_client_switched_on_at_an_address_is_listed_by_its_slot() {
                 field: "category".to_owned(),
                 value: "books".to_owned(),
             }),
+            completed: None,
         }])
     );
 }

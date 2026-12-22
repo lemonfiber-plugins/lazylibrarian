@@ -1,5 +1,6 @@
-//! What LazyLibrarian's API answers about books: a book its metadata source found, and a
-//! book its own database holds, with where each stands in its two libraries.
+//! What LazyLibrarian's API answers about books: a book its metadata source found, a book
+//! its own database holds, with where each stands in its two libraries, and a release it
+//! sent to a download client for one.
 
 use lemonfiber_ports::service::CandidateState;
 use serde::Deserialize;
@@ -56,6 +57,16 @@ pub(super) struct Held {
     book_library: Option<String>,
     #[serde(default)]
     audio_library: Option<String>,
+}
+
+/// One release LazyLibrarian sent, or was about to send, to a download client, as its
+/// history holds it: the book it is of and where it stands.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub(super) struct Snatch {
+    #[serde(rename = "BookID", default)]
+    pub(super) book_id: Option<String>,
+    #[serde(rename = "Status", default)]
+    pub(super) status: Option<String>,
 }
 
 impl Found {
