@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/5df8e690ab55efdf8cd7d434c245a3c62ec8ef8a/contract/plugin-manifest.schema.json
+#:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/9890bc804395da7789668c16a8db7f36732cd587/contract/plugin-manifest.schema.json
 # LazyLibrarian, which the bundle neither ships nor offers, standing in for Bindery as the
 # book curator. The adapter this repository builds speaks lemonfiber's indexer.pull,
 # library.curate and books.curate contracts in front of it, through the API LazyLibrarian
