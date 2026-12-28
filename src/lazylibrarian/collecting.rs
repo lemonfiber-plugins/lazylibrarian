@@ -30,6 +30,8 @@ const SETTINGS_GROUP: &str = "General";
 
 const PAGE: usize = 20;
 
+const FINDING_WITHIN: Duration = Duration::from_secs(25);
+
 const NAMED_ALONE: &str = "-";
 
 const ADDED: &str = "true";
@@ -99,7 +101,11 @@ impl LazyLibrarian {
     }
 
     async fn found(&self, term: &str) -> Result<Vec<Found>, Failure> {
-        self.read(FIND, &[("name", term)]).await
+        let response = self
+            .answered(FIND, &[("name", term)], Some(FINDING_WITHIN))
+            .await?;
+        self.endpoint
+            .decode(&response, "LazyLibrarian's answer to findBook")
     }
 
     async fn setting(&self, name: &str) -> Result<String, Failure> {
@@ -132,13 +138,30 @@ impl LazyLibrarian {
         if let Some(held) = house.holding(&reference.id) {
             return Ok(Some(held_book(asked.to_owned(), held, house.format)));
         }
-        let term = format!("{} {}", reference.word(0), reference.word(1));
         Ok(self
-            .found(term.trim())
+            .found_again(reference)
             .await?
-            .iter()
-            .find(|one| one.bookid == reference.id)
-            .map(|one| found_book(asked.to_owned(), one, &house)))
+            .map(|one| found_book(asked.to_owned(), &one, &house)))
+    }
+
+    async fn found_again(&self, reference: &Reference) -> Result<Option<Found>, Failure> {
+        let title = format!("\"{}\"", reference.word(0).replace('"', " "));
+        let with_author = format!("{} {}", reference.word(0), reference.word(1));
+        let (by_title, with_author) =
+            tokio::join!(self.found(&title), self.found(with_author.trim()));
+        let mut unread = None;
+        for found in [by_title, with_author] {
+            match found {
+                Ok(found) => {
+                    let one = found.into_iter().find(|one| one.bookid == reference.id);
+                    if one.is_some() {
+                        return Ok(one);
+                    }
+                }
+                Err(why) => unread = Some(why),
+            }
+        }
+        unread.map_or(Ok(None), Err)
     }
 
     async fn author_candidate(

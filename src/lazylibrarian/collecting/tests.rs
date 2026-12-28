@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use lemonfiber_fixtures::http::{Answer, Fake};
@@ -10,8 +11,8 @@ use serde_json::json;
 use super::super::testing::{answering, refusal, said, sent, unsupported_for, KEY};
 use super::reference::Reference;
 use super::{
-    FOLLOWS_NO_AUTHOR, FOLLOWS_NO_SERIES, NOT_IN_THE_CATALOGUE, NO_SERIES, NO_SUCH_PAGE,
-    NO_SUCH_PROFILE, PAGE, REMOVES_NOTHING,
+    FINDING_WITHIN, FOLLOWS_NO_AUTHOR, FOLLOWS_NO_SERIES, NOT_IN_THE_CATALOGUE, NO_SERIES,
+    NO_SUCH_PAGE, NO_SUCH_PROFILE, PAGE, REMOVES_NOTHING,
 };
 
 const COVER: &str = "http://covers.openlibrary.org/b/id/1-M.jpg";
@@ -56,7 +57,7 @@ fn shelf() -> String {
     .to_string()
 }
 
-fn lazylibrarian(finding: &str) -> (super::LazyLibrarian, std::sync::Arc<Fake>) {
+fn lazylibrarian(finding: &str) -> (super::LazyLibrarian, Arc<Fake>) {
     answering(vec![
         ("cmd=findBook", said(finding)),
         ("cmd=getAllBooks", said(&shelf())),
@@ -280,11 +281,13 @@ async fn a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup(
         .ok()
         .flatten();
     assert_eq!(found.map(|one| one.reference), Some(reference));
+    let mut searches = sent(&http);
+    searches.retain(|one| one.contains("cmd=findBook"));
+    searches.sort();
     assert_eq!(
-        sent(&http).last(),
-        Some(&format!(
-            "/api?cmd=findBook&name=Children+of+Dune+Frank+Herbert&apikey={KEY}"
-        ))
+        searches,
+        ["%22Children+of+Dune%22", "Children+of+Dune+Frank+Herbert"]
+            .map(|name| format!("/api?cmd=findBook&name={name}&apikey={KEY}"))
     );
     for missing in [book("OL9W", "Gone", ""), "OL1W".to_owned(), String::new()] {
         assert_eq!(
@@ -292,6 +295,66 @@ async fn a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup(
             Some(None)
         );
     }
+}
+
+fn catalogue(by_title: Answer, with_author: Answer) -> (super::LazyLibrarian, Arc<Fake>) {
+    answering(vec![
+        ("cmd=findBook&name=%22", by_title),
+        ("cmd=findBook&name=", with_author),
+        ("cmd=getAllBooks", said("[]")),
+        ("name=EBOOK_TAB", said("[1]")),
+        ("name=AUDIO_TAB", said("[1]")),
+    ])
+}
+
+#[tokio::test]
+async fn a_book_either_search_finds_is_found_and_only_by_its_own_id() {
+    let failed = || Answer::unreached("timed out");
+    let wanted = book("OL2W", "Children of Dune", "Frank Herbert");
+    let gone = book("OL9W", "Children of Dune", "Frank Herbert");
+    for (by_title, with_author, asked, expected) in [
+        (said(&found()), said("[]"), &wanted, true),
+        (said("[]"), said(&found()), &wanted, true),
+        (said(&found()), failed(), &wanted, true),
+        (failed(), said(&found()), &wanted, true),
+        (said(&found()), said(&found()), &gone, false),
+    ] {
+        let (lazylibrarian, _) = catalogue(by_title, with_author);
+        let one = lazylibrarian.candidate(BookUnit::Book, asked).await;
+        assert_eq!(one.ok().map(|one| one.is_some()), Some(expected));
+    }
+}
+
+#[tokio::test]
+async fn a_book_neither_search_finds_is_not_called_unknown_where_one_of_them_failed() {
+    let failed = || Answer::unreached("timed out");
+    let wanted = book("OL2W", "Children of Dune", "Frank Herbert");
+    for (by_title, with_author) in [(failed(), said("[]")), (said("[]"), failed())] {
+        let (lazylibrarian, _) = catalogue(by_title, with_author);
+        assert!(lazylibrarian
+            .candidate(BookUnit::Book, &wanted)
+            .await
+            .is_err());
+    }
+}
+
+#[tokio::test]
+async fn a_search_is_given_the_time_a_slow_source_takes() {
+    let (lazylibrarian, http) = catalogue(said("[]"), said("[]"));
+    let _ = lazylibrarian.lookup(BookUnit::Book, "dune", None).await;
+    let _ = lazylibrarian
+        .candidate(BookUnit::Book, &book("OL9W", "Say \"Dune\"", "Nobody"))
+        .await;
+    let searches: Vec<_> = http
+        .requests()
+        .into_iter()
+        .filter(|one| one.url.contains("cmd=findBook"))
+        .collect();
+    assert!(searches
+        .iter()
+        .any(|one| one.url.contains("name=%22Say++Dune+%22&")));
+    let waits: Vec<_> = searches.iter().map(|one| one.deadline).collect();
+    assert_eq!(waits, [Some(FINDING_WITHIN); 3]);
 }
 
 #[tokio::test]
