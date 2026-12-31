@@ -103,7 +103,7 @@ fn the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it() {
         lemonfiber_plugin::conformance::unsaid(
             &root(),
             "lazylibrarian-adapter",
-            &lazylibrarian_adapter::adapter::about().speaks
+            &lazylibrarian_adapter::adapter::about()
         ),
         Vec::<String>::new()
     );

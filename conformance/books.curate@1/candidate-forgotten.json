@@ -1,0 +1,10 @@
+{
+  "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
+  "note": "The same book read again: still asked for, since LazyLibrarian removes none.",
+  "request": {"method": "POST", "path": "/lemonfiber/books.curate/v1/candidate", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": {"by": "James P. Spradley", "cover": null, "format": "ebook", "name": "Conformity and conflict", "reference": "<redacted>", "state": "asked", "year": null}
+  }
+}

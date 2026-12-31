@@ -10,6 +10,137 @@
       "path": "/search.json",
       "query": "q=conformance+",
       "status": 301
+    },
+    {
+      "method": "GET",
+      "path": "/works/OL15457677W.json",
+      "status": 200,
+      "body": {
+        "title": "Conformity and conflict",
+        "subjects": [
+          "Anthropology",
+          "Ethnology",
+          "Culturele antropologie",
+          "Social history",
+          "Addresses, essays, lectures",
+          "Kulturanthropologie",
+          "Social & cultural anthropology",
+          "Social Science",
+          "Archaeology / Anthropology",
+          "Sociology",
+          "Anthropology - Cultural",
+          "Anthropology - General",
+          "Cultural Anthropology",
+          "SOCIAL SCIENCE / Anthropology / General"
+        ],
+        "key": "/works/OL15457677W",
+        "authors": [
+          {
+            "author": {
+              "key": "/authors/OL1077579A"
+            },
+            "type": {
+              "key": "/type/author_role"
+            }
+          },
+          {
+            "author": {
+              "key": "/authors/OL2672701A"
+            },
+            "type": {
+              "key": "/type/author_role"
+            }
+          },
+          {
+            "author": {
+              "key": "/authors/OL7561767A"
+            },
+            "type": {
+              "key": "/type/author_role"
+            }
+          },
+          {
+            "author": {
+              "key": "/authors/OL9917192A"
+            },
+            "type": {
+              "key": "/type/author_role"
+            }
+          }
+        ],
+        "type": {
+          "key": "/type/work"
+        },
+        "covers": [
+          4650867,
+          191799,
+          2335449,
+          7083750,
+          10343719,
+          1146738,
+          138322,
+          137892,
+          8652946,
+          13073463,
+          191800,
+          9446558,
+          14916167,
+          14935611
+        ],
+        "subject_times": [
+          "1945-"
+        ],
+        "description": {
+          "type": "/type/text",
+          "value": "\"\"Seeks to teach students the importance of culture and its influence on human life. By including examples of Western, North American cultures, the text makes cultural understanding and comparison more relatable to student audiences. The inclusion of current information and articles allows students to connect with major anthropological concepts through relevant events. The Fifteenth Edition reflects the changing nature of the discipline of anthropology by shifting its focusing to the more concerning issues of today... Articles throughout the text touch on all major subfields, including environmental, global, and medical topics, giving students a comprehensive introduction to the field.\"\"--Publisher's description.\""
+        },
+        "latest_revision": 8,
+        "revision": 8,
+        "created": {
+          "type": "/type/datetime",
+          "value": "2010-11-15T18:35:10.058176"
+        },
+        "last_modified": {
+          "type": "/type/datetime",
+          "value": "2026-11-23T23:20:06.943879"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/authors/OL1077579A.json",
+      "status": 200,
+      "body": {
+        "key": "/authors/OL1077579A",
+        "type": {
+          "key": "/type/author"
+        },
+        "name": "James P. Spradley",
+        "alternate_names": [
+          "James Spradley",
+          "James A. Spradley",
+          "JAMES SPRADLEY",
+          "james spradley",
+          "James P.: Spradley"
+        ],
+        "personal_name": "James P. Spradley",
+        "source_records": [
+          "promise:bwb_daily_pallets_2020-12-22",
+          "ia:bwb_P9-ECA-601",
+          "promise:bwb_daily_pallets_2021-04-01"
+        ],
+        "birth_date": "1933",
+        "latest_revision": 4,
+        "revision": 4,
+        "created": {
+          "type": "/type/datetime",
+          "value": "2008-04-01T03:28:50.625462"
+        },
+        "last_modified": {
+          "type": "/type/datetime",
+          "value": "2025-07-01T15:47:12.454993"
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
+  "note": "LazyLibrarian's API deletes no book and no file of one, so this is unsupported.",
+  "request": {"method": "POST", "path": "/lemonfiber/books.curate/v1/remove", "accept": "application/json"},
+  "response": {
+    "status": 500,
+    "headers": {"content-type": "application/problem+json"},
+    "json": {"detail": "LazyLibrarian's API deletes no book and no file of one", "type": "unsupported"}
+  }
+}

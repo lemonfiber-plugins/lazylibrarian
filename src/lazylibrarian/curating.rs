@@ -36,34 +36,36 @@ const NUMBERED_TITLE: i64 = 0;
 pub(super) const BOOKS_ALONE: &str =
     "LazyLibrarian curates books, which no kind of media this asks about is";
 
-const NO_CLIENT_TEST: &str = "LazyLibrarian's API tests no download client";
+pub(super) const NO_CLIENT_TEST: &str = "LazyLibrarian's API tests no download client";
 
-const NO_FOLDERS: &str = "LazyLibrarian's API registers and lists no root folder";
+pub(super) const NO_FOLDERS: &str = "LazyLibrarian's API registers and lists no root folder";
 
-const NO_PROFILES: &str = "LazyLibrarian holds no quality profiles";
+pub(super) const NO_PROFILES: &str = "LazyLibrarian holds no quality profiles";
 
-const NO_FORMATS: &str = "LazyLibrarian holds no custom formats";
+pub(super) const NO_FORMATS: &str = "LazyLibrarian holds no custom formats";
 
-const NO_UPGRADES: &str = "LazyLibrarian holds no quality cutoff to upgrade a book to";
+pub(super) const NO_UPGRADES: &str = "LazyLibrarian holds no quality cutoff to upgrade a book to";
 
-const NO_HARDLINKS: &str = "LazyLibrarian's API says nothing of whether it imports by hard link";
+pub(super) const NO_HARDLINKS: &str =
+    "LazyLibrarian's API says nothing of whether it imports by hard link";
 
-const NO_RECORDS: &str = "LazyLibrarian carries no records to or from another curator";
+pub(super) const NO_RECORDS: &str = "LazyLibrarian carries no records to or from another curator";
 
-const NO_MUSIC: &str = "LazyLibrarian files no music";
+pub(super) const NO_MUSIC: &str = "LazyLibrarian files no music";
 
-const NO_QUEUE: &str = "LazyLibrarian's API answers no queue of the downloads it tracks";
+pub(super) const NO_QUEUE: &str = "LazyLibrarian's API answers no queue of the downloads it tracks";
 
-const NO_RELEASES: &str = "LazyLibrarian's API answers no release it would grab";
+pub(super) const NO_RELEASES: &str = "LazyLibrarian's API answers no release it would grab";
 
-const NOT_RECOUNTED: &str = "LazyLibrarian posts nothing it does to an address";
+pub(super) const NOT_RECOUNTED: &str = "LazyLibrarian posts nothing it does to an address";
 
-const NO_SIZES: &str =
+pub(super) const NO_SIZES: &str =
     "LazyLibrarian's API tells how far along a download is, never how many bytes are left of it";
 
-const NO_UNQUEUE: &str = "LazyLibrarian's API takes no download out of its download client";
+pub(super) const NO_UNQUEUE: &str =
+    "LazyLibrarian's API takes no download out of its download client";
 
-const NO_REGRAB: &str =
+pub(super) const NO_REGRAB: &str =
     "LazyLibrarian's API snatches no release it is handed, only one it picks itself";
 
 impl LazyLibrarian {

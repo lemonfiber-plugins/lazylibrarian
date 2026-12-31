@@ -11,7 +11,7 @@
         {"id": 1, "name": "eBook"},
         {"id": 2, "name": "AudioBook"}
       ],
-      "root_folders": ["/data/media/books", "/data/media/audiobooks"],
+      "root_folders": ["<redacted>", "/data/media/audiobooks"],
       "units": ["book"]
     }
   }

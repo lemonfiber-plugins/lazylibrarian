@@ -1,0 +1,10 @@
+{
+  "recorded_from": "ghcr.io/lemonfiber-plugins/lazylibrarian/lazylibrarian@sha256:f4eb57e5f2d8c854c44297a3f250765166ee323e1c59d50f9f3bcad38da18dfe",
+  "note": "No file: LazyLibrarian's API deletes no file of any book, whatever is asked about.",
+  "request": {"method": "POST", "path": "/lemonfiber/books.curate/v1/files", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": []
+  }
+}

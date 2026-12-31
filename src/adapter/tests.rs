@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
+use lemonfiber_adapter_kit::testing::unborne;
 use lemonfiber_contract::adapter::{about_path, ready_path, About};
 use lemonfiber_fixtures::http::{Answer, Fake};
 use tower::ServiceExt as _;
@@ -54,7 +55,11 @@ fn it_speaks_both_curating_contracts_and_indexer_pull_and_names_the_release_its_
     let said = about();
     assert_eq!(
         said.speaks,
-        ["indexer.pull@1", "library.curate@1.11", "books.curate@1.2"]
+        [
+            "indexer.pull@1.1",
+            "library.curate@1.11",
+            "books.curate@1.3"
+        ]
     );
     assert_eq!(said.upstream, UPSTREAM);
     assert_eq!(
@@ -63,6 +68,18 @@ fn it_speaks_both_curating_contracts_and_indexer_pull_and_names_the_release_its_
             .map(|release| (release.version.as_str(), release.digest.as_str()))
             .collect::<Vec<_>>(),
         [(RELEASE, DIGEST)]
+    );
+}
+
+#[tokio::test]
+async fn it_answers_every_operation_it_says_it_offers_and_no_other() {
+    assert_eq!(
+        unborne(
+            &kit(a_key(), Arc::new(lazylibrarian_in(&Fake::silent()))),
+            &[]
+        )
+        .await,
+        Vec::<String>::new()
     );
 }
 

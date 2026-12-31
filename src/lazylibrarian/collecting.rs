@@ -57,7 +57,7 @@ const FOLLOWS_NO_AUTHOR: &str = "LazyLibrarian gives an author's later books the
 const FOLLOWS_NO_SERIES: &str = "LazyLibrarian adds a series by the id its own database gives \
      it, which no book its metadata source finds carries";
 
-const REMOVES_NOTHING: &str = "LazyLibrarian's API deletes no book and no file of one";
+pub(super) const REMOVES_NOTHING: &str = "LazyLibrarian's API deletes no book and no file of one";
 
 const EBOOKS_SHOWN: &str = "EBOOK_TAB";
 
@@ -346,6 +346,11 @@ impl BookCurating for LazyLibrarian {
 
     async fn remove(&self, _unit: BookUnit, _reference: &str) -> Result<(), Failure> {
         Err(unsupported(REMOVES_NOTHING))
+    }
+
+    /// None: LazyLibrarian deletes no file of what is taken back, held or not.
+    async fn files(&self, _unit: BookUnit, _reference: &str) -> Result<Vec<String>, Failure> {
+        Ok(Vec::new())
     }
 }
 

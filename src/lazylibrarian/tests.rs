@@ -125,6 +125,6 @@ async fn a_command_carried_out_is_answered_ok_and_anything_else_is_refused_in_it
 fn what_it_cannot_do_is_unsupported_and_blamed_on_it() {
     assert!(matches!(
         unsupported("no such thing"),
-        Failure::Unsupported { service, detail } if service == SERVICE && detail == "no such thing"
+        Failure::Unsupported { service, detail, .. } if service == SERVICE && detail == "no such thing"
     ));
 }

@@ -66,7 +66,8 @@ What LazyLibrarian's API cannot do is answered unsupported rather than done anot
 way: following an author or a series, removing a book, testing a download client, and
 everything of `library.curate` beyond who it is, whether it wants anything, the books it
 holds, what its history says became of each, a search for one, its download clients and
-how many search providers it has on.
+how many search providers it has on. Since it removes no book, taking an ask back deletes no
+file, and none is what it answers when asked which files that would delete.
 
 The trace follows a book by the id LazyLibrarian holds it by, its metadata source's.
 Each release its history holds for that book was sent to the download client; one

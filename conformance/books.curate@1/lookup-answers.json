@@ -7,7 +7,7 @@
     "headers": {"content-type": "application/json"},
     "json": {
       "found": [
-        {"by": "James P. Spradley", "cover": "http://covers.openlibrary.org/b/id/4650867-S.jpg", "format": "both", "name": "Conformity and conflict", "reference": "OL15457677W~Q29uZm9ybWl0eSBhbmQgY29uZmxpY3Q~SmFtZXMgUC4gU3ByYWRsZXk", "state": "may-ask", "year": 1971},
+        {"by": "James P. Spradley", "cover": "http://covers.openlibrary.org/b/id/4650867-S.jpg", "format": "both", "name": "Conformity and conflict", "reference": "<redacted>", "state": "may-ask", "year": 1971},
         {"by": "P. S. Kalsi", "cover": null, "format": "both", "name": "Stereochemistry", "reference": "OL4645173W~U3RlcmVvY2hlbWlzdHJ5~UC4gUy4gS2Fsc2k", "state": "may-ask", "year": 1990},
         {"by": "Charles A. Kiesler", "cover": "http://covers.openlibrary.org/b/id/6690649-S.jpg", "format": "both", "name": "Conformity", "reference": "OL3909690W~Q29uZm9ybWl0eQ~Q2hhcmxlcyBBLiBLaWVzbGVy", "state": "may-ask", "year": 1969},
         {"by": "Zeev Nehari", "cover": "http://covers.openlibrary.org/b/id/314900-S.jpg", "format": "both", "name": "Conformal mapping", "reference": "OL7014450W~Q29uZm9ybWFsIG1hcHBpbmc~WmVldiBOZWhhcmk", "state": "may-ask", "year": 1952},

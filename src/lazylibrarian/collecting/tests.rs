@@ -575,6 +575,19 @@ async fn an_author_or_a_series_is_not_followed_and_nothing_is_removed() {
 }
 
 #[tokio::test]
+async fn taking_a_book_back_deletes_no_file_whatever_it_is() {
+    let (lazylibrarian, http) = lazylibrarian(&found());
+    for unit in [BookUnit::Book, BookUnit::Author, BookUnit::Series] {
+        assert_eq!(
+            lazylibrarian.files(unit, "OL1W").await.ok(),
+            Some(Vec::new()),
+            "{unit:?}"
+        );
+    }
+    assert!(http.requests().is_empty());
+}
+
+#[tokio::test]
 async fn its_libraries_with_a_folder_are_the_profiles_and_root_folders_a_book_is_asked_in() {
     let (both, http) = lazylibrarian(&found());
     assert_eq!(

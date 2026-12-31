@@ -1,15 +1,18 @@
 # What this repository implements, one row per requirement (OPS-R74).
 #
-# `done` means the requirement is met in full by what is here, `partial` that this
-# repository holds its part and the rest lives elsewhere, `open` that nothing here
-# meets it yet. The release gate and the no-stubs gate read this file; a pull
-# request that changes whether a requirement is met changes its row.
+# `done` means this repository's share of the requirement is finished, `partial` that
+# its share is started and not finished, `open` that nothing here meets it yet. A
+# requirement is met only where a searched repository records it `done` and none
+# records it `partial` or `open` (ADR-0065). The release gate and the no-stubs gate
+# read this file; a pull request that changes whether a requirement is met changes its
+# row.
 #
 # The contract `books.curate@1` is the core's (ARCH-R396); this adapter fills it, with
 # `library.curate@1`, in front of LazyLibrarian, the substitute that proves it (F14-R31).
 
 requirement = [
-  { id = "ARCH-R396", state = "partial" },
-  { id = "ARCH-R988", state = "partial", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
-  { id = "F14-R31", state = "partial" },
+  { id = "ARCH-R396", state = "done", evidence = ["src/lazylibrarian/collecting.rs", "src/lazylibrarian/collecting/tests.rs::books_are_found_by_words_with_where_each_stands", "src/lazylibrarian/collecting/tests.rs::a_book_found_is_in_the_format_of_the_libraries_lazylibrarian_shows", "src/lazylibrarian/collecting/tests.rs::authors_are_derived_from_the_books_found_one_to_an_id_or_else_to_a_name", "src/lazylibrarian/collecting/tests.rs::series_are_derived_only_where_the_books_found_name_them", "src/lazylibrarian/collecting/tests.rs::a_book_it_holds_is_answered_from_its_shelf_and_any_other_from_a_lookup", "src/lazylibrarian/collecting/tests.rs::a_book_is_added_queued_in_the_library_its_profile_names_and_searched_for", "src/lazylibrarian/collecting/tests.rs::its_libraries_with_a_folder_are_the_profiles_and_root_folders_a_book_is_asked_in", "src/lazylibrarian/collecting/tests.rs::an_author_or_a_series_is_not_followed_and_nothing_is_removed"] },
+  { id = "ARCH-R988", state = "done", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
+  { id = "F14-R31", state = "done", evidence = ["src/adapter.rs", "src/adapter/tests.rs::it_answers_every_operation_it_says_it_offers_and_no_other", "tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with"] },
+  { id = "ARCH-R1100", state = "done", evidence = ["src/lazylibrarian/collecting.rs", "src/lazylibrarian/collecting/tests.rs::taking_a_book_back_deletes_no_file_whatever_it_is", "tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "conformance/books.curate@1/files-answers.json"] },
 ]

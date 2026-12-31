@@ -14,6 +14,7 @@ use serde::Deserialize;
 mod clients;
 mod collecting;
 mod curating;
+pub(crate) mod offering;
 mod pulling;
 mod tracing;
 mod wire;
@@ -190,6 +191,7 @@ fn unsupported(detail: &str) -> Failure {
     Failure::Unsupported {
         service: SERVICE.to_owned(),
         detail: detail.to_owned(),
+        behind: None,
     }
 }
 
