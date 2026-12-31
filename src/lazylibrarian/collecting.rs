@@ -97,7 +97,7 @@ const LIBRARIES: [Library; 2] = [
 
 impl LazyLibrarian {
     fn not_in_the_catalogue(&self) -> Failure {
-        self.endpoint.refused(NOT_IN_THE_CATALOGUE)
+        self.endpoint.refused_itself(NOT_IN_THE_CATALOGUE)
     }
 
     async fn found(&self, term: &str) -> Result<Vec<Found>, Failure> {
@@ -198,13 +198,14 @@ impl LazyLibrarian {
         let library = LIBRARIES
             .iter()
             .find(|one| one.profile == ask.quality_profile)
-            .ok_or_else(|| self.endpoint.refused(NO_SUCH_PROFILE))?;
+            .ok_or_else(|| self.endpoint.refused_itself(NO_SUCH_PROFILE))?;
         let folder = self.setting(library.setting).await?;
         if folder.is_empty() || folder != ask.root_folder {
-            return Err(self.endpoint.refused(&format!(
-                "LazyLibrarian files its {} library under its own folder, not the one asked",
-                library.named
-            )));
+            return Err(self.endpoint.refused_in_parts(&[
+                "LazyLibrarian files its ",
+                library.named,
+                " library under its own folder, not the one asked",
+            ]));
         }
         let reference = Reference::read(&ask.reference, words(BookUnit::Book))
             .ok_or_else(|| self.not_in_the_catalogue())?;
@@ -240,7 +241,7 @@ impl LazyLibrarian {
         if said == DONE || said == NO_SEARCH_METHOD {
             Ok(())
         } else {
-            Err(self.endpoint.refused(&said))
+            Err(self.not_done(&said))
         }
     }
 }
@@ -256,7 +257,7 @@ impl BookCurating for LazyLibrarian {
         let from = after.map_or(Ok(0), |after| {
             after
                 .parse::<usize>()
-                .map_err(|_| self.endpoint.refused(NO_SUCH_PAGE))
+                .map_err(|_| self.endpoint.refused_itself(NO_SUCH_PAGE))
         })?;
         let found = self.found(term).await?;
         if unit == BookUnit::Series && names_no_series(&found) {

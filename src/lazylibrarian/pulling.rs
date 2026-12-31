@@ -13,6 +13,7 @@ use std::sync::{Mutex, PoisonError};
 
 use async_trait::async_trait;
 use lemonfiber_adapter_kit::endpoint::Endpoint;
+use lemonfiber_adapter_kit::presented;
 use lemonfiber_ports::http::{Method, Request};
 use lemonfiber_ports::service::{AggregatorAt, Failure, KnownAggregator, PullsIndexers};
 use serde::Deserialize;
@@ -190,6 +191,7 @@ fn base_of<'a>(host: &'a str, source: &Source) -> Option<&'a str> {
 /// `entries` of `kind` this adapter added.
 fn owned(entries: Vec<Entry>, kind: Kind) -> impl Iterator<Item = Own> {
     entries.into_iter().filter_map(move |entry| {
+        presented(&entry.key);
         let source = source_of(&entry.name)?;
         let base = base_of(&entry.host, &source)?.to_owned();
         Some(Own {
@@ -220,7 +222,7 @@ impl LazyLibrarian {
         let answered: Envelope = self.read(LISTED, &[]).await?;
         let listed: Listed = serde_json::from_value(answered.data).map_err(|_| {
             self.endpoint
-                .refused("LazyLibrarian's providers are not in the shape expected")
+                .refused_itself("LazyLibrarian's providers are not in the shape expected")
         })?;
         Ok(owned(listed.newznabs, Kind::Newznab)
             .chain(owned(listed.torznabs, Kind::Torznab))

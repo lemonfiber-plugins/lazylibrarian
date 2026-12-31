@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use lemonfiber_adapter_kit::credential::Holding;
+use lemonfiber_contract::wire::UNREPEATED;
 use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::service::Failure;
 
@@ -54,12 +55,14 @@ async fn a_refused_key_is_unauthorised_and_any_other_refusal_says_lazylibrarian_
     )]);
     assert_eq!(
         refusal(lazylibrarian.version().await),
-        Some("LazyLibrarian refused getCurrentVersion: Unknown command".to_owned())
+        Some("LazyLibrarian did not do what it was asked: Unknown command".to_owned())
     );
     let (lazylibrarian, _) = answering(vec![("cmd=", said(r#"{"Success": false}"#))]);
     assert_eq!(
         refusal(lazylibrarian.version().await),
-        Some("LazyLibrarian refused getCurrentVersion: ".to_owned())
+        Some(format!(
+            "LazyLibrarian did not do what it was asked: {UNREPEATED}"
+        ))
     );
 }
 
@@ -92,7 +95,7 @@ async fn nothing_is_asked_without_a_key() {
     let lazylibrarian = LazyLibrarian::new(http.clone(), BASE, Arc::new(Unheld));
     assert_eq!(
         refusal(lazylibrarian.version().await),
-        Some("this adapter holds no key for LazyLibrarian: no key was written".to_owned())
+        Some("this adapter could not read its key for LazyLibrarian in upstream.json".to_owned())
     );
     assert!(http.requests().is_empty());
 }

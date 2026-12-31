@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use lemonfiber_adapter_kit::credential::Holding;
 use lemonfiber_adapter_kit::endpoint::{form_encoded, Endpoint};
+use lemonfiber_adapter_kit::guarding::own;
 use lemonfiber_ports::http::{Http, Method, Request, Response};
 use lemonfiber_ports::service::Failure;
 use serde::de::DeserializeOwned;
@@ -31,6 +32,27 @@ const KEY_REFUSED: [u16; 2] = [401, 503];
 const DONE: &str = "OK";
 
 const READ_SETTING: &str = "readCFG";
+
+const NO_KEY: &str = "this adapter could not read its key for LazyLibrarian in upstream.json";
+
+const NOT_DONE: &str = "LazyLibrarian did not do what it was asked";
+
+/// Each reason LazyLibrarian gives, without the names it gives it with.
+const REASONS: [&str; 13] = [
+    "Already Exists",
+    "is already Snatched",
+    "is already Have",
+    "is already Open",
+    "Invalid id",
+    "not found in config",
+    "No config entry",
+    "Unable to update CFG entry",
+    "Unknown command",
+    "Missing parameter",
+    "Invalid parameter",
+    "API not enabled",
+    "No API key",
+];
 
 /// A client for one LazyLibrarian, presenting the key `held` supplies on every call.
 pub struct LazyLibrarian {
@@ -82,15 +104,17 @@ impl LazyLibrarian {
             .as_str()
             .filter(|version| !version.is_empty())
             .map(str::to_owned)
-            .ok_or_else(|| self.endpoint.refused("LazyLibrarian named no version"))
+            .ok_or_else(|| {
+                self.endpoint
+                    .refused_itself("LazyLibrarian named no version")
+            })
     }
 
     fn asked(&self, command: &str, fields: &[(&str, &str)]) -> Result<Request, Failure> {
-        let key = self.held.key().map_err(|why| {
-            self.endpoint.refused(&format!(
-                "this adapter holds no key for LazyLibrarian: {why}"
-            ))
-        })?;
+        let key = self
+            .held
+            .key()
+            .map_err(|_| self.endpoint.refused_itself(NO_KEY))?;
         let mut query = vec![("cmd", command)];
         query.extend_from_slice(fields);
         query.push(("apikey", key.as_str()));
@@ -131,10 +155,7 @@ impl LazyLibrarian {
             return Err(if KEY_REFUSED.contains(&said.code) {
                 self.endpoint.unauthorised()
             } else {
-                self.endpoint.refused(&format!(
-                    "LazyLibrarian refused {command}: {}",
-                    said.message
-                ))
+                self.not_done(&said.message)
             });
         }
         Ok(response)
@@ -182,15 +203,20 @@ impl LazyLibrarian {
         if said == DONE {
             Ok(())
         } else {
-            Err(self.endpoint.refused(&said))
+            Err(self.not_done(&said))
         }
+    }
+
+    /// The refusal `said` amounts to: why, where it is a reason this adapter knows.
+    fn not_done(&self, said: &str) -> Failure {
+        self.endpoint.refused_for(NOT_DONE, said, &REASONS)
     }
 }
 
-fn unsupported(detail: &str) -> Failure {
+fn unsupported(detail: &'static str) -> Failure {
     Failure::Unsupported {
         service: SERVICE.to_owned(),
-        detail: detail.to_owned(),
+        detail: own(detail),
         behind: None,
     }
 }

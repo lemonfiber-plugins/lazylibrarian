@@ -74,6 +74,13 @@ struct Setting {
     name: &'static str,
 }
 
+const DOWNLOADS_THROUGH: &str =
+    "LazyLibrarian downloads through SABnzbd, NZBGet or qBittorrent alone";
+
+const NO_SUCH_CLIENT: &str = "LazyLibrarian holds no such download client";
+
+const SETS_CATEGORY_ALONE: &str = "LazyLibrarian sets only the category of a download client";
+
 impl Slot {
     const ALL: [Self; 3] = [Self::Sabnzbd, Self::Nzbget, Self::Qbittorrent];
 
@@ -97,10 +104,14 @@ impl Slot {
         }
     }
 
+    /// What is said of a client handed over with another credential than it signs in with.
     const fn signs_in(self) -> &'static str {
         match self {
-            Self::Sabnzbd => "with an API key",
-            Self::Nzbget | Self::Qbittorrent => "with a username and password",
+            Self::Sabnzbd => "LazyLibrarian signs in to SABnzbd with an API key alone",
+            Self::Nzbget => "LazyLibrarian signs in to NZBGet with a username and password alone",
+            Self::Qbittorrent => {
+                "LazyLibrarian signs in to qBittorrent with a username and password alone"
+            }
         }
     }
 
@@ -184,22 +195,14 @@ fn bare(held: &str) -> &str {
 fn told(client: &DownloadClient) -> Result<(Slot, Vec<(Setting, String)>), Failure> {
     let protocol = &client.protocol.0;
     let Some(slot) = Slot::named(protocol) else {
-        return Err(unsupported(&format!(
-            "LazyLibrarian downloads through SABnzbd, NZBGet or qBittorrent, so not through {protocol}"
-        )));
+        return Err(unsupported(DOWNLOADS_THROUGH));
     };
     let signed_in: Vec<String> = match (slot, &client.credential) {
         (Slot::Sabnzbd, Credential::ApiKey(key)) => vec![key.clone()],
         (Slot::Nzbget | Slot::Qbittorrent, Credential::UserPass { username, password }) => {
             vec![username.clone(), password.clone()]
         }
-        _ => {
-            return Err(unsupported(&format!(
-                "LazyLibrarian signs in to {} {} alone",
-                slot.name(),
-                slot.signs_in()
-            )))
-        }
+        _ => return Err(unsupported(slot.signs_in())),
     };
     let mut told = vec![
         (slot.host(), client.host.clone()),
@@ -220,7 +223,7 @@ impl LazyLibrarian {
     async fn held(&self, setting: Setting) -> Result<String, Failure> {
         self.configured(setting.group, setting.name)
             .await?
-            .map_err(|said| self.endpoint.refused(&said))
+            .map_err(|said| self.not_done(&said))
     }
 
     async fn set(&self, settings: &[(Setting, String)]) -> Result<(), Failure> {
@@ -266,11 +269,7 @@ impl LazyLibrarian {
     }
 
     fn slot(&self, id: &str) -> Result<Slot, Failure> {
-        Slot::named(id).ok_or_else(|| {
-            self.endpoint.refused(&format!(
-                "LazyLibrarian holds no download client called {id}"
-            ))
-        })
+        Slot::named(id).ok_or_else(|| self.endpoint.refused_itself(NO_SUCH_CLIENT))
     }
 
     pub(super) async fn register(&self, client: &DownloadClient) -> Result<(), Failure> {
@@ -282,11 +281,13 @@ impl LazyLibrarian {
         let held = self.slot(id)?;
         let (slot, told) = told(client)?;
         if slot != held {
-            return Err(self.endpoint.refused(&format!(
-                "LazyLibrarian holds its {} client as {}, not as {id}",
+            return Err(self.endpoint.refused_in_parts(&[
+                "LazyLibrarian holds its ",
                 slot.name(),
-                slot.id()
-            )));
+                " client as ",
+                slot.id(),
+                " alone",
+            ]));
         }
         self.set(&told).await
     }
@@ -299,15 +300,14 @@ impl LazyLibrarian {
     ) -> Result<(), Failure> {
         let slot = self.slot(id)?;
         if field != CATEGORY && !field.ends_with(CATEGORY_SUFFIX) {
-            return Err(unsupported(&format!(
-                "LazyLibrarian sets only the category of a download client, not its {field}"
-            )));
+            return Err(unsupported(SETS_CATEGORY_ALONE));
         }
         if self.holds(slot).await?.is_none() {
-            return Err(self.endpoint.refused(&format!(
-                "LazyLibrarian holds no {} to set the category of",
-                slot.name()
-            )));
+            return Err(self.endpoint.refused_in_parts(&[
+                "LazyLibrarian holds no ",
+                slot.name(),
+                " to set the category of",
+            ]));
         }
         self.set(&[(slot.category(), value.unwrap_or(UNSET).to_owned())])
             .await

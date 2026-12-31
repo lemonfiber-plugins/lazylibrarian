@@ -123,7 +123,7 @@ async fn a_refused_write_is_said() {
         answering(vec![("cmd=writeCFG", said("SAB_HOST not found in config"))]);
     assert_eq!(
         refusal(lazylibrarian.register_download_client(&keyed()).await).as_deref(),
-        Some("SAB_HOST not found in config")
+        Some("LazyLibrarian did not do what it was asked: not found in config")
     );
 }
 
